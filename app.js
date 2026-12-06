@@ -153,12 +153,13 @@
     : (update.state === 'up-to-date' ? 'آخر نسخة' : 'مش معروف');
 
   /* ---------- أدوات ---------- */
+  var MB_PER_GB = 1000;        // 1000 ميجا = جيجا، زي مثال الرسم: 60,000 ميجا = 60.0 جيجا
   function round1(n) { return Math.round(n * 10) / 10; }
   function gb(n) { return round1(n).toFixed(1); }
   function intFmt(n) { return n.toLocaleString('en-US'); }
   function gbShort(n) { var v = round1(n); return Number.isInteger(v) ? String(v) : v.toFixed(1); }
   function appOf(id) { return APPS.filter(function (a) { return a.id === id; })[0]; }
-  function planGb() { return round1(state.plan.mb / 1000); }   // 1000 ميجا = جيجا، زي مثال التصميم
+  function planGb() { return round1(state.plan.mb / MB_PER_GB); }
   function rangeTotal() {
     if (state.range === 'day') return MONTH[MONTH.length - 1];
     if (state.range === 'week') return round1(MONTH.slice(-7).reduce(function (a, b) { return a + b; }, 0));
@@ -432,7 +433,7 @@
 
     html += '<div class="sec"><h2>الباقات</h2><span class="count">' + PACKAGES.length + ' باقات</span></div>';
     html += PACKAGES.map(function (p) {
-      var on = Math.round(plan.mb / 1024) === p.gb;
+      var on = Math.round(plan.mb / MB_PER_GB) === p.gb;
       return '<button class="pkg" data-act="pkg" data-gb="' + p.gb + '" aria-pressed="' + on + '">' +
         '<span class="body"><span class="n">باقة ' + p.gb + ' جيجا</span><span class="d">' + p.desc + '</span></span>' +
         '<span class="radio">' + ic.check + '</span></button>';
@@ -440,11 +441,11 @@
 
     html += '<div class="sec"><h2>الباقة المختارة</h2><span class="count">اكتب الميجا بتاعتك</span></div>';
     html += '<div class="field"><input id="mbInput" inputmode="numeric" value="' + intFmt(plan.mb) + '" data-act="mb"><span class="u">ميجا</span></div>';
-    html += '<div class="caption">' + intFmt(plan.mb) + ' ميجا = ' + gb(plan.mb / 1024) + ' جيجا · تقدر تغيّر الرقم</div>';
+    html += '<div class="caption">' + intFmt(plan.mb) + ' ميجا = ' + gb(plan.mb / MB_PER_GB) + ' جيجا · تقدر تغيّر الرقم</div>';
     html += '<button class="btn" data-act="confirm-plan">تأكيد الباقة</button>';
     if (state.confirmed) {
       html += '<div class="caption center" style="color:var(--blue-deep);font-weight:700">اتأكدت: ' +
-        gb(plan.mb / 1024) + ' جيجا، التجديد يوم ' + plan.renewalDay + '</div>';
+        gb(plan.mb / MB_PER_GB) + ' جيجا، التجديد يوم ' + plan.renewalDay + '</div>';
     }
     return html;
   }
@@ -623,14 +624,12 @@
     if (act === 'limit-slider') return;
     if (act === 'threshold') { state.limits.threshold = Number(el.dataset.v); save(); render(); return; }
     if (act === 'save-limit') { savedFlash = true; render(); setTimeout(function () { savedFlash = false; render(); }, 2500); return; }
-    if (act === 'limit-app') {
-      // اختيار التطبيق لسه مش في التصميم كشيت؛ الصف بيفتح شيت الأوضاع في شاشة الحظر بس.
-      return;
-    }
+    if (act === 'limit-app-open') { state.sheet = '__limit-app'; render(); return; }
+    if (act === 'limit-app') { state.limits.appId = el.dataset.id; state.sheet = null; save(); render(); return; }
 
     if (act === 'op') { state.plan.operatorId = el.dataset.id; state.confirmed = false; save(); render(); return; }
     if (act === 'pkg') {
-      state.plan.mb = Number(el.dataset.gb) * 1024; state.confirmed = false; save(); render(); return;
+      state.plan.mb = Number(el.dataset.gb) * MB_PER_GB; state.confirmed = false; save(); render(); return;
     }
     if (act === 'confirm-plan') { state.confirmed = true; save(); render(); return; }
 
@@ -666,7 +665,7 @@
       state.confirmed = false;
       save();
       var cap = el.closest('.screen').querySelector('.caption');
-      if (cap) cap.textContent = intFmt(state.plan.mb) + ' ميجا = ' + gb(state.plan.mb / 1024) + ' جيجا · تقدر تغيّر الرقم';
+      if (cap) cap.textContent = intFmt(state.plan.mb) + ' ميجا = ' + gb(state.plan.mb / MB_PER_GB) + ' جيجا · تقدر تغيّر الرقم';
     }
   });
 
