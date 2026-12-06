@@ -502,21 +502,65 @@
     return { name: parts[0], param: parts[1] };
   }
 
+  /* ---------- حالات التحميل والخطأ ----------
+     الدوك §6 بيطلب حالتين لكل شاشة والتصميم ساكت عنهم. الشاشات هنا بتقرا من فيكستشر،
+     فبنحاكي القراءة زي ما بتحصل في التطبيق: كل انتقال بيعدي على "بيحمّل" قصيرة، والخطأ
+     بيتعرض لما القراءة تفشل. للمعاينة: ?state=loading أو ?state=error في الرابط. */
+  var DEMO = (function () {
+    var v = new URLSearchParams(location.search).get('state');
+    return (v === 'loading' || v === 'error') ? v : null;
+  })();
+  var demoCleared = false;
+  var view = { key: null, phase: 'ready', timer: 0 };
+
+  function beginLoad(key) {
+    clearTimeout(view.timer);
+    var forced = DEMO && !demoCleared ? DEMO : null;
+    if (forced) { view = { key: key, phase: forced, timer: 0 }; return; }
+    view = { key: key, phase: 'loading', timer: 0 };
+    view.timer = setTimeout(function () { view.phase = 'ready'; render(); }, 320);
+  }
+
+  function skeleton(r) {
+    var inner = r.name === 'usage' || r.name === 'app' || r.name === 'block' || r.name === 'speed';
+    var html = '<div class="skwrap" role="status" aria-live="polite">' +
+      '<span class="sr-only">بيحمّل…</span>' +
+      '<div class="sk sk-top"></div>' +
+      (inner ? '<div class="sk sk-hero"></div><div class="sk sk-bar"></div>' : '') +
+      [1, 2, 3, 4, 5, 6].map(function () { return '<div class="sk sk-row"></div>'; }).join('') +
+      '</div>';
+    return html;
+  }
+
+  function errorState() {
+    return '<div class="err" role="alert">' +
+      '<span class="ico">' + ic.info + '</span>' +
+      '<h2>مش قادرين نحمّل البيانات</h2>' +
+      '<p>القراءة فشلت. جرّب تاني، ولو المشكلة كملت اقفل التطبيق وافتحه.</p>' +
+      '<button class="btn" data-act="retry">جرّب تاني</button>' +
+      '</div>';
+  }
+
+  function screenFor(r) {
+    if (r.name === 'usage') return screenUsage();
+    if (r.name === 'app') return screenApp(r.param);
+    if (r.name === 'speed') return screenSpeed();
+    if (r.name === 'block') return screenBlock();
+    if (r.name === 'limits') return screenLimits();
+    if (r.name === 'plans') return screenPlans();
+    if (r.name === 'perms') return screenPerms();
+    if (r.name === 'settings') return screenSettings();
+    return screenUsage();
+  }
+
   function render() {
     var r = route();
+    var key = r.name + '/' + (r.param || '');
+    if (view.key !== key) beginLoad(key);
     var screen = document.getElementById('screen');
     var nav = document.getElementById('nav');
-    var html = '';
-    if (r.name === 'usage') html = screenUsage();
-    else if (r.name === 'app') html = screenApp(r.param);
-    else if (r.name === 'speed') html = screenSpeed();
-    else if (r.name === 'block') html = screenBlock();
-    else if (r.name === 'limits') html = screenLimits();
-    else if (r.name === 'plans') html = screenPlans();
-    else if (r.name === 'perms') html = screenPerms();
-    else if (r.name === 'settings') html = screenSettings();
-    else html = screenUsage();
-    if (state.sheet) html += sheet(state.sheet);
+    var html = view.phase === 'loading' ? skeleton(r) : (view.phase === 'error' ? errorState() : screenFor(r));
+    if (state.sheet && view.phase === 'ready') html += sheet(state.sheet);
     screen.innerHTML = html;
     nav.innerHTML = navBar(r.name);
     screen.scrollTop = 0;
@@ -540,6 +584,7 @@
     var act = el.dataset.act;
 
     if (act === 'nav') { go(el.dataset.route); return; }
+    if (act === 'retry') { demoCleared = true; beginLoad(view.key); render(); return; }
     if (act === 'back') { if (history.length > 1) history.back(); else go('usage'); return; }
     if (act === 'range') { state.range = el.dataset.v; save(); render(); return; }
     if (act === 'open-app') { go('app', el.dataset.id); return; }
