@@ -124,6 +124,7 @@
     updateDismissed: false
   };
   var state = load();
+  var savedFlash = false;
   function load() {
     try {
       var raw = localStorage.getItem(KEY);
@@ -224,7 +225,7 @@
   function appRow(a, maxGb, scaleK) {
     var value = round1(a.gb * scaleK);
     var w = Math.min(100, (a.gb / maxGb) * 100);
-    return '<div class="app" data-act="open-app" data-id="' + a.id + '">' +
+    return '<div class="app" role="button" tabindex="0" data-act="open-app" data-id="' + a.id + '">' +
       '<span class="tile">' + appIcon(a.id) + '</span>' +
       '<div class="body">' +
         '<div class="line1"><span class="name">' + a.name + '</span>' +
@@ -354,12 +355,12 @@
         '<div class="body">' +
           '<div class="line1"><span class="name">' + a.name + '</span>' +
           '<span class="val">' + gb(a.gb) + '<span class="u">جيجا</span></span></div>' +
-          '<span class="status ' + st.cls + '" data-act="status" data-id="' + a.id + '">' + st.text + ic.chevL + '</span>' +
+          '<span class="status ' + st.cls + '" role="button" tabindex="0" data-act="status" data-id="' + a.id + '">' + st.text + ic.chevL + '</span>' +
         '</div>' +
         '<button class="switch" role="switch" aria-checked="' + on + '" data-act="toggle" data-id="' + a.id + '" aria-label="' + a.name + '"><i></i></button>' +
         '</div>';
     }).join('');
-    html += '<div class="note">المفاتيح بتتحفظ على الجهاز بس. التنفيذ نفسه <span dir="ltr">(VpnService + addDisallowedApplication)</span> مرحلة تانية، ومفيش أي كود حظر هنا.</div>';
+    html += '<div class="note" style="margin-top:6px;padding:8px 12px">المفاتيح بتتحفظ على الجهاز بس. النسخة دي مفيش فيها كود حظر حقيقي.</div>';
     return html;
   }
 
@@ -368,17 +369,18 @@
     var app = appOf(L.appId) || APPS[2];
     var used = app.gb;
     var limit = L.gb;
-    var pct = Math.round((used / limit) * 100);
+    var pct = limit > 0 ? Math.round((used / limit) * 100) : 0;
     var html = topInner('الحدود');
-    html += '<div class="seg"><button aria-pressed="true">تطبيق</button><button aria-pressed="false" data-act="limit-scope">للشهر</button></div>';
+    html += '<div class="seg"><button aria-pressed="true">تطبيق</button>' +
+      '<button disabled aria-disabled="true" title="حد لكل تطبيق بس في النسخة دي">للشهر</button></div>';
     html += '<button class="picker" data-act="limit-app">' +
       '<span class="tile">' + appIcon(app.id) + '</span><span class="n">' + app.name + '</span>' +
       '<span class="ch">' + ic.chevL + '</span></button>';
     html += '<div class="hero small" style="padding-top:12px"><div class="label">حد ' + app.name + ' الشهري</div>' +
       '<div class="row"><span class="num">' + limit + '</span><span class="unit">جيجا</span></div></div>';
-    html += '<div class="slider-wrap" style="margin-top:14px"><input type="range" min="0" max="30" step="1" value="' + limit + '" data-act="limit-slider" id="limitSlider">' +
+    html += '<div class="slider-wrap" style="margin-top:10px"><input type="range" min="0" max="30" step="1" value="' + limit + '" data-act="limit-slider" id="limitSlider">' +
       '<div class="marks"><span>0</span><span>15</span><span>30</span></div></div>';
-    html += '<div class="label" style="margin:16px 18px 0;font-size:12.5px;font-weight:500;color:var(--muted)">تنبيه قبل ما الحد يخلص</div>';
+    html += '<div class="label" style="margin:12px 18px 0;font-size:12.5px;font-weight:500;color:var(--muted)">تنبيه قبل ما الحد يخلص</div>';
     html += '<div class="seg small">' + [70, 80, 90].map(function (t) {
       return '<button data-act="threshold" data-v="' + t + '" aria-pressed="' + (L.threshold === t) + '">' + t + '%</button>';
     }).join('') + '</div>';
@@ -386,20 +388,20 @@
     html += '<div class="card used" style="margin-top:14px">' +
       '<div class="head"><h3>المستخدم من الحد</h3><span class="pct">' + pct + '% مستخدم</span></div>' +
       '<div class="track"><i style="width:' + Math.min(100, pct) + '%"></i></div>' +
-      '<div class="foot"><span class="now">' + gb(used) + ' من ' + limit + ' جيجا</span>' +
+      '<div class="foot"><span class="now">' + gb(used) + ' من ' + gbShort(limit) + ' جيجا</span>' +
       '<span class="left">متبقي ' + gb(Math.max(0, limit - used)) + ' جيجا</span></div></div>';
     html += '<div class="sec tight"><h2>حدود تانية</h2><span class="count">تطبيقات</span></div>';
     html += '<div class="card">' + ['instagram', 'chrome'].map(function (id) {
       var a = appOf(id), lim = L.others[id] || 1;
-      var p = Math.min(100, Math.round((a.gb / lim) * 100));
+      var p = lim > 0 ? Math.min(100, Math.round((a.gb / lim) * 100)) : 0;
       return '<div class="limrow">' +
         '<span class="tile">' + appIcon(id) + '</span>' +
         '<div class="body"><div class="line1"><span class="name">' + a.name + '</span>' +
         '<span class="val">' + gb(a.gb) + ' <span class="u">من ' + lim + ' جيجا</span></span></div>' +
         '<div class="track"><i style="width:' + p + '%"></i></div></div></div>';
     }).join('') + '</div>';
-    html += '<button class="btn" style="margin-top:18px" data-act="save-limit">حفظ الحد</button>';
-    if (state.savedLimit) html += '<div class="caption center" style="color:var(--blue-deep);font-weight:700">اتحفظ</div>';
+    html += '<button class="btn" style="margin-top:12px" data-act="save-limit">حفظ الحد</button>';
+    if (savedFlash) html += '<div class="caption center" style="color:var(--blue-deep);font-weight:700">اتحفظ</div>';
     return html;
   }
 
@@ -606,9 +608,10 @@
 
     if (act === 'limit-slider') return;
     if (act === 'threshold') { state.limits.threshold = Number(el.dataset.v); save(); render(); return; }
-    if (act === 'save-limit') { state.savedLimit = true; save(); render(); return; }
-    if (act === 'limit-app' || act === 'limit-scope') {
-      state.limitsNote = true; render(); return;
+    if (act === 'save-limit') { savedFlash = true; render(); setTimeout(function () { savedFlash = false; render(); }, 2500); return; }
+    if (act === 'limit-app') {
+      // اختيار التطبيق لسه مش في التصميم كشيت؛ الصف بيفتح شيت الأوضاع في شاشة الحظر بس.
+      return;
     }
 
     if (act === 'op') { state.plan.operatorId = el.dataset.id; state.confirmed = false; save(); render(); return; }
@@ -673,7 +676,15 @@
     setTimeout(function () { d.remove(); }, 5200);
   }
 
-  window.addEventListener('hashchange', function () { state.sheet = null; render(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var el = e.target.closest('[data-act]');
+    if (!el || el.tagName === 'BUTTON' || el.tagName === 'INPUT') return;
+    e.preventDefault();
+    el.click();
+  });
+
+  window.addEventListener('hashchange', function () { state.sheet = null; savedFlash = false; render(); });
 
   /* ---------- جولة عرض للفيديو ---------- */
   function tour() {

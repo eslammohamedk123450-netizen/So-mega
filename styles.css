@@ -214,7 +214,7 @@ body{
 
 /* ٤.١٦ حقل الميجا */
 .field{display:flex; align-items:center; height:54px; border-radius:14px; border:1.5px solid var(--blue); box-shadow:0 0 0 3px rgba(77,107,254,.10); background:var(--card); margin:0 18px; padding:0 14px}
-.field input{border:0; outline:0; background:none; flex:1; font-family:inherit; font-size:22px; font-weight:800; letter-spacing:.5px; color:var(--navy); text-align:start; font-variant-numeric:tabular-nums; min-width:0}
+.field input{border:0; background:none; flex:1; font-family:inherit; font-size:22px; font-weight:800; letter-spacing:.5px; color:var(--navy); text-align:start; font-variant-numeric:tabular-nums; min-width:0}
 .field .u{font-size:12px; font-weight:500; color:var(--muted)}
 .caption{font-size:11px; font-weight:500; color:var(--muted); margin:8px 18px 0}
 .caption.center{text-align:center}
@@ -227,7 +227,7 @@ body{
 
 /* ٤.١١ السلايدر */
 .slider-wrap{margin:18px 18px 0}
-input[type=range]{-webkit-appearance:none; appearance:none; width:100%; height:6px; border-radius:3px; background:var(--line); outline:0; margin:0}
+input[type=range]{-webkit-appearance:none; appearance:none; width:100%; height:6px; border-radius:3px; background:var(--line); margin:0}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:24px; height:24px; border-radius:50%; background:#fff; border:2.5px solid var(--blue); cursor:pointer}
 input[type=range]::-moz-range-thumb{width:24px; height:24px; border-radius:50%; background:#fff; border:2.5px solid var(--blue); cursor:pointer}
 .marks{display:flex; justify-content:space-between; margin-top:8px; font-size:11px; font-weight:500; color:var(--muted)}
