@@ -132,7 +132,7 @@
   var OP_ORDER = ['vodafone_eg', 'etisalat_eg', 'orange_eg', 'we_eg'];   // ترتيب التصميم
 
   /* ---------- الحالة ---------- */
-  var KEY = 'somega.web.v3';
+  var KEY = 'somega.web.v4';
   /* اللي بيتحفظ على الجهاز زي التطبيق (الباقة، مفاتيح الحظر، الحدود، الأذونات).
      المدى وفلتر الشبكة واليوم المخصص والشيت مش بيتحفظوا: التطبيق بيفتح على
      الكل والشهر كل مرة، ولو الويب فتح على 38.7 الرقم مش رقم التطبيق. */
@@ -144,8 +144,10 @@
     net: 'all',
     /* زي BlockSettings() في التطبيق: مفيش مفتاح متسجل، فالشاشة بتفتح على صفر. */
     modes: {},
-    limits: { scope: 'app', appId: 'youtube', gb: 12, monthGb: 60, threshold: 80,
-              others: { instagram: 5, chrome: 8 } },
+    /* الحدود بالميجا زي LimitSettings: السلايدر بيتحرك بجيجا كاملة، والخانة المكتوبة
+       بأي ميجا. لو خزّنا جيجا، الرقم اللي بيكتبه بإيده مش بيرجع زي ما كتبه. */
+    limits: { scope: 'app', appId: 'youtube', appMb: 12000, monthMb: 60000, threshold: 80,
+              othersMb: {} },
     perms: { usage: true, vpn: false },
     confirmed: false,
     updateDismissed: false
@@ -560,11 +562,21 @@
     return html;
   }
 
+  /* limitNumber / limitUnit زي التطبيق: ميجا تحت الألف، جيجا صحيحة لو بتنقسم على 1000،
+     وإلا جيجا بعشري. */
+  function limitNumber(mb) {
+    if (mb < 1000) return intFmt(mb);
+    if (mb % 1000 === 0) return intFmt(mb / 1000);
+    return gb(mb / 1000);
+  }
+  function limitUnit(mb) { return mb < 1000 ? unitAr('MB') : unitAr('GB'); }
+
   function screenLimits() {
     var L = state.limits;
     var app = appOf(L.appId) || APPS[2];
     var used = L.scope === 'month' ? round1(F.usedGb || app.gb) : app.gb;
-    var limit = L.scope === 'month' ? L.monthGb : L.gb;
+    var limitMb = L.scope === 'month' ? L.monthMb : L.appMb;
+    var limit = limitMb / 1000;
     var pct = limit > 0 ? Math.round((used / limit) * 100) : 0;
     var html = topInner('الحدود');
     var isMonth = L.scope === 'month';
@@ -587,10 +599,15 @@
     /* maxFor(): للتطبيق 30 جيجا ثابتة، وللشهر باقة المستخدم (1..1000). */
     var maxGb = isMonth ? Math.max(1, Math.min(1000, planGb())) : 30;
     html += '<div class="hero small" style="padding-top:12px"><div class="label">' + heroLabel + '</div>' +
-      '<div class="row"><span class="num">' + limit + '</span><span class="unit">جيجا</span></div></div>';
+      '<div class="row"><span class="num">' + limitNumber(limitMb) + '</span><span class="unit">' +
+      limitUnit(limitMb) + '</span></div></div>';
     html += '<div class="slider-wrap" style="margin-top:10px"><input type="range" min="0" max="' + maxGb +
       '" step="1" value="' + limit + '" data-act="limit-slider" id="limitSlider">' +
       '<div class="marks"><span>0</span><span>' + Math.round(maxGb / 2) + '</span><span>' + maxGb + '</span></div></div>';
+    /* الخانة المكتوبة: نفس الرقم اللي السلايدر بيحطه، بأي ميجا. */
+    html += '<div class="typedrow"><span class="t">' + (SH.limits_typed_mb_label || 'أو اكتب الحد بالميجا') +
+      '</span><input id="typedMb" inputmode="numeric" value="' + intFmt(limitMb) + '" data-act="limit-typed">' +
+      '<span class="u">' + unitAr('MB') + '</span></div>';
     html += '<div class="label" style="margin:12px 18px 0;font-size:12.5px;font-weight:500;color:var(--muted)">' +
       (SH.limits_alert_title || 'تنبيه قبل ما الحد يخلص') + '</div>';
     html += '<div class="seg small">' + [70, 80, 90].map(function (t) {
@@ -600,9 +617,12 @@
       '<div class="head"><h3>' + (SH.limits_used_of_limit || 'المستخدم من الحد') + '</h3>' +
       '<span class="pct">' + (SH.home_used_percent || '%1$s%% مستخدم').replace('%1$s', pct).replace('%%', '%') + '</span></div>' +
       '<div class="track"><i style="width:' + Math.min(100, pct) + '%"></i></div>' +
-      '<div class="foot"><span class="now">' + gb(used) + ' من ' + gbShort(limit) + ' جيجا</span>' +
-      '<span class="left">متبقي ' + gb(Math.max(0, limit - used)) + ' جيجا</span></div></div>';
-    var others = Object.keys(L.others || {});
+      '<div class="foot"><span class="now">' +
+      (SH.limits_used_line_gb || '%1$s من %2$s').replace('%1$s', gb(used) + ' جيجا')
+        .replace('%2$s', limitNumber(limitMb) + ' ' + limitUnit(limitMb)) + '</span>' +
+      '<span class="left">' + (SH.limits_remaining || 'متبقي %1$s %2$s')
+        .replace('%1$s', gb(Math.max(0, limit - used))).replace('%2$s', unitAr('GB')) + '</span></div></div>';
+    var others = Object.keys(L.othersMb || {});
     html += '<div class="sec tight"><h2>' + (SH.limits_others_title || 'حدود تانية') + '</h2>' +
       (others.length ? '<span class="count">' + appsLabel(others.length) + '</span>' : '') + '</div>';
     if (!others.length) {
@@ -610,7 +630,7 @@
       html += '<div class="caption" style="margin:0 18px 12px">' + (SH.limits_others_empty || '') + '</div>';
     } else {
       html += '<div class="card" style="margin-bottom:12px">' + others.map(function (id) {
-        var a = appOf(id), lim = L.others[id] || 1;
+        var a = appOf(id), lim = (L.othersMb[id] || 1000) / 1000;
         var p = lim > 0 ? Math.min(100, Math.round((a.gb / lim) * 100)) : 0;
         return '<div class="limrow">' +
           '<span class="tile">' + appIcon(id) + '</span>' +
@@ -1150,7 +1170,13 @@
     if (act === 'limit-slider') return;
     if (act === 'limit-scope') { state.limits.scope = el.dataset.v; save(); render(); return; }
     if (act === 'threshold') { state.limits.threshold = Number(el.dataset.v); save(); render(); return; }
-    if (act === 'save-limit') { savedFlash = true; render(); setTimeout(function () { savedFlash = false; render(); }, 2500); return; }
+    if (act === 'save-limit') {
+      /* زي setAppLimit: الحد بيتحفظ للتطبيق المختار. مفيش حذف، لأن التطبيق مفيهوش حذف. */
+      if (state.limits.scope === 'app') state.limits.othersMb[state.limits.appId] = state.limits.appMb;
+      savedFlash = true; save(); render();
+      setTimeout(function () { savedFlash = false; render(); }, 2500);
+      return;
+    }
     if (act === 'limit-app') {
       // اختيار التطبيق لسه مش في التصميم كشيت؛ الصف بيفتح شيت الأوضاع في شاشة الحظر بس.
       return;
@@ -1193,8 +1219,8 @@
     var el = e.target;
     if (el.dataset && el.dataset.act === 'limit-slider') {
       var isMonth = state.limits.scope === 'month';
-      if (isMonth) state.limits.monthGb = Number(el.value); else state.limits.gb = Number(el.value);
-      var lim = isMonth ? state.limits.monthGb : state.limits.gb;
+      if (isMonth) state.limits.monthMb = Number(el.value) * 1000; else state.limits.appMb = Number(el.value) * 1000;
+      var lim = (isMonth ? state.limits.monthMb : state.limits.appMb) / 1000;
       paintSlider(el);
       var used = isMonth ? round1(F.usedGb || 0) : (appOf(state.limits.appId) || APPS[2]).gb;
       var pct = lim > 0 ? Math.round((used / lim) * 100) : 0;
@@ -1206,7 +1232,42 @@
         card.querySelector('.foot .left').textContent = 'متبقي ' + gb(Math.max(0, lim - used)) + ' جيجا';
       }
       var heroNum = el.closest('.screen').querySelector('.hero .num');
-      if (heroNum) heroNum.textContent = lim;
+      if (heroNum) heroNum.textContent = limitNumber(lim * 1000);
+      var heroUnit = el.closest('.screen').querySelector('.hero .unit');
+      if (heroUnit) heroUnit.textContent = limitUnit(lim * 1000);
+      var typedEl = el.closest('.screen').querySelector('#typedMb');
+      if (typedEl) typedEl.value = intFmt(lim * 1000);
+      save();
+      return;
+    }
+    if (el.dataset && el.dataset.act === 'limit-typed') {
+      var tdig = el.value.replace(/[^\d]/g, '').slice(0, 6);
+      var typedNum = tdig ? parseInt(tdig, 10) : 0;
+      var mb = Math.min(30000, Math.max(1, typedNum || 1));
+      /* التطبيق بيرجّع الرقم المحدود في الخانة، مش بيسيبه مكتوب غلط. */
+      if (String(typedNum) !== tdig || typedNum !== mb) el.value = intFmt(mb);
+      var tm = state.limits.scope === 'month';
+      if (tm) state.limits.monthMb = mb; else state.limits.appMb = mb;
+      var tlim = mb / 1000;
+      var tused = tm ? round1(F.usedGb || 0) : (appOf(state.limits.appId) || APPS[2]).gb;
+      var tpct = tlim > 0 ? Math.round((tused / tlim) * 100) : 0;
+      var sc = el.closest('.screen');
+      var hero = sc.querySelector('.hero .num'), hunit = sc.querySelector('.hero .unit');
+      if (hero) hero.textContent = limitNumber(mb);
+      if (hunit) hunit.textContent = limitUnit(mb);
+      var slider = sc.querySelector('input[type=range]');
+      if (slider) { slider.value = Math.min(Number(slider.max), tlim); paintSlider(slider); }
+      var usedCard = sc.querySelector('.used');
+      if (usedCard) {
+        usedCard.querySelector('.pct').textContent = tpct + '%';
+        usedCard.querySelector('.track i').style.width = Math.min(100, tpct) + '%';
+        usedCard.querySelector('.foot .now').textContent =
+          (SH.limits_used_line_gb || '%1$s من %2$s').replace('%1$s', gb(tused) + ' جيجا')
+            .replace('%2$s', limitNumber(mb) + ' ' + limitUnit(mb));
+        usedCard.querySelector('.foot .left').textContent =
+          (SH.limits_remaining || 'متبقي %1$s %2$s').replace('%1$s', gb(Math.max(0, tlim - tused)))
+            .replace('%2$s', unitAr('GB'));
+      }
       save();
       return;
     }
