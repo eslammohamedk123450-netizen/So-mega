@@ -402,7 +402,7 @@
       '<div class="head"><h3>المستخدم من الحد</h3><span class="pct">' + pct + '% مستخدم</span></div>' +
       '<div class="track"><i style="width:' + Math.min(100, pct) + '%"></i></div>' +
       '<div class="foot"><span class="now">' + gb(used) + ' من ' + gbShort(limit) + ' جيجا</span>' +
-      '<span class="left">متبقي ' + gb(Math.max(0, limit - used)) + ' جيجا</span></div></div>';
+      '<span class="left">' + (limit > 0 ? 'متبقي ' + gb(Math.max(0, limit - used)) + ' جيجا' : 'مفيش حد متحدد') + '</span></div></div>';
     html += '<div class="sec tight"><h2>حدود تانية</h2><span class="count">تطبيقات</span></div>';
     html += '<div class="card">' + ['instagram', 'chrome'].map(function (id) {
       var a = appOf(id), lim = L.others[id] || 1;
@@ -646,13 +646,16 @@
       state.limits.gb = Number(el.value);
       paintSlider(el);
       var used = (appOf(state.limits.appId) || APPS[2]).gb;
-      var pct = Math.round((used / state.limits.gb) * 100);
+      var lim = state.limits.gb;
+      var pct = lim > 0 ? Math.round((used / lim) * 100) : 0;   // صفر حد = صفر نسبة، مش Infinity
       var card = el.closest('.screen').querySelector('.used');
       if (card) {
-        card.querySelector('.pct').textContent = pct + '%';
+        card.querySelector('.pct').textContent = pct + '% مستخدم';
         card.querySelector('.track i').style.width = Math.min(100, pct) + '%';
-        card.querySelector('.foot .now').textContent = gb(used) + ' من ' + state.limits.gb + ' جيجا';
-        card.querySelector('.foot .left').textContent = 'متبقي ' + gb(Math.max(0, state.limits.gb - used)) + ' جيجا';
+        card.querySelector('.foot .now').textContent = gb(used) + ' من ' + lim + ' جيجا';
+        card.querySelector('.foot .left').textContent = lim > 0
+          ? 'متبقي ' + gb(Math.max(0, lim - used)) + ' جيجا'
+          : 'مفيش حد متحدد';
       }
       var heroNum = el.closest('.screen').querySelector('.hero .num');
       if (heroNum) heroNum.textContent = state.limits.gb;
