@@ -136,7 +136,7 @@
   /* اللي بيتحفظ على الجهاز زي التطبيق (الباقة، مفاتيح الحظر، الحدود، الأذونات).
      المدى وفلتر الشبكة واليوم المخصص والشيت مش بيتحفظوا: التطبيق بيفتح على
      الكل والشهر كل مرة، ولو الويب فتح على 38.7 الرقم مش رقم التطبيق. */
-  var SESSION_ONLY = ['range', 'customDay', 'net', 'sheet'];
+  var SESSION_ONLY = ['range', 'customDay', 'net', 'sheet', 'customOpen'];
   var DEFAULTS = {
     plan: { operatorId: 'vodafone_eg', mb: 60000, renewalDay: 12, pkgId: null, customName: null },
     range: 'month',
@@ -805,7 +805,7 @@
         '<span class="n">' + opNameOf(o.id) + '</span>' +
         '<span class="check">' + ic.check + '</span></button>';
     }).join('') + '</div>';
-    html += '<div class="planpin">' + planCard() + '</div></div>';
+    html += '</div>';
     return html;
   }
 
@@ -833,7 +833,8 @@
   function plansFamily(opId, famId) {
     var f = famOf(opId, famId);
     if (!f) return topPlans(opNameOf(opId), 'plans/' + opId);
-    var html = topPlans(opNameOf(opId), 'plans/' + opId);
+    /* زي التطبيق: العنوان في قايمة الباقات هو اسم العيلة، مش اسم الشركة. */
+    var html = topPlans(f.name, 'plans/' + opId);
     if (!f.kind) {
       /* كارت الفكة: الكتالوج مالوش أي باقة ليه، فالشاشة بتقول كده ومش بتخترع باقة. */
       /* التطبيق بيرسم كارت فيه جملة واحدة، ومفيش أيقونة ولا زرار رجوع جوه المحتوى. */
@@ -847,16 +848,28 @@
     html += '<div class="sec tight"><h2>' + esc(f.name) + '</h2><span class="count">' +
       pkgLabel(pkgs.length) + '</span></div>';
     html += pkgs.map(pkgRow).join('');
-    /* مخصص: الشخص بيكتب الاسم والحجم بنفسه، والحجم بيدخل على الباقة المختارة زي ما كتبه. */
-    html += '<button class="pkg custom" data-act="custom" aria-pressed="' + (state.plan.pkgId === 'custom') + '">' +
-      '<span class="body"><span class="n">' + (SH.plans_family_custom || 'مخصص') + '</span>' +
-      '<span class="d">' + (SH.plans_family_custom_hint || '') + '</span></span>' +
-      '<span class="radio">' + ic.check + '</span></button>';
-    if (selPkg()) {
-      html += '<button class="btn" data-act="confirm-plan">' + (SH.plans_confirm || 'تأكيد الباقة') + '</button>';
-      html += '<div class="caption center">' +
-        (state.confirmed ? (SH.plans_saved_flash || '') : (SH.plans_no_prices_note || '')) + '</div>';
+    /* مخصص زي CustomCard: كارت جوه الشاشة، مش شيت، وفيه الاسم والحجم واستخدم الباقة دي. */
+    if (state.customOpen) {
+      html += '<div class="card" style="margin:0 18px 10px;padding:14px">' +
+        '<div class="body"><span class="n" style="display:block;font-size:14px;font-weight:700;color:var(--blue-deep)">' +
+        (SH.plans_family_custom || 'مخصص') + '</span>' +
+        '<span class="d" style="display:block;font-size:11.5px;font-weight:500;color:var(--muted);margin-top:2px">' +
+        (SH.plans_family_custom_hint || '') + '</span></div>' +
+        '<div class="flabel" style="margin-top:10px">' + (SH.plans_custom_name || 'اسم الباقة') + '</div>' +
+        '<div class="field soft" style="margin:0"><input id="cusName" value="' + esc(state.plan.customName || '') + '"></div>' +
+        '<div class="flabel" style="margin-top:10px">' + (SH.plans_custom_size || 'الحجم بالميجا') + '</div>' +
+        '<div class="field" style="margin:0"><input id="cusMb" inputmode="numeric" value="' + intFmt(state.plan.mb) +
+        '"><span class="u">' + unitAr('MB') + '</span></div>' +
+        '<button class="opt" data-act="custom-save" style="margin-top:12px">' +
+        (SH.plans_custom_use || 'استخدم الباقة دي') + '</button></div>';
+    } else {
+      html += '<button class="pkg custom" data-act="custom" aria-pressed="' + (state.plan.pkgId === 'custom') + '">' +
+        '<span class="body"><span class="n">' + (SH.plans_family_custom || 'مخصص') + '</span>' +
+        '<span class="d">' + (SH.plans_family_custom_hint || '') + '</span></span>' +
+        '<span class="radio">' + ic.check + '</span></button>';
     }
+    /* 15: بلوك الباقة المختارة في آخر قايمة الباقات، زي التطبيق. */
+    html += '<div class="planpin">' + planCard() + '</div>';
     return html;
   }
 
@@ -873,19 +886,6 @@
         (amount ? esc(amount) : (SH.plans_size_missing || 'الحجم مش متاح')) + '</span>' +
       (extra ? '<span class="d">' + esc(extra) + '</span>' : '') + '</span>' +
       '<span class="radio">' + ic.check + '</span></button>';
-  }
-
-  function customSheet() {
-    return '<div class="sheet-backdrop" data-act="sheet-close"><div class="sheet">' +
-      '<h3>' + (SH.plans_family_custom || 'مخصص') + '</h3>' +
-      '<p class="hint">' + (SH.plans_family_custom_hint || '') + '</p>' +
-      '<div class="flabel">' + (SH.plans_custom_name || 'اسم الباقة') + '</div>' +
-      '<div class="field soft" style="margin:0"><input id="cusName" value="' + esc(state.plan.customName || '') + '"></div>' +
-      '<div class="flabel">' + (SH.plans_custom_size || 'الحجم بالميجا') + '</div>' +
-      '<div class="field" style="margin:0"><input id="cusMb" inputmode="numeric" value="' + intFmt(state.plan.mb) + '"><span class="u">' + unitAr('MB') + '</span></div>' +
-      '<button class="opt" data-act="custom-save" style="margin-top:14px">' + (SH.plans_custom_use || 'استخدم الباقة دي') + '</button>' +
-      '<button class="close" data-act="sheet-close">إلغاء</button>' +
-      '</div></div>';
   }
 
   function screenPerms() {
@@ -993,7 +993,6 @@
   function sheet(id) {
     if (id === 'range') return rangeSheet();
     if (id === 'update') return updateSheet();
-    if (id === 'custom') return customSheet();
     return '';
   }
 
@@ -1170,7 +1169,7 @@
       state.plan.mb = pkgMb(pk); state.plan.pkgId = pk.id; state.plan.customName = null;
       state.confirmed = false; save(); render(); return;
     }
-    if (act === 'custom') { state.sheet = 'custom'; render(); return; }
+    if (act === 'custom') { state.customOpen = !state.customOpen; render(); return; }
     if (act === 'custom-save') {
       var nameEl = document.getElementById('cusName');
       var mbEl = document.getElementById('cusMb');
@@ -1179,7 +1178,7 @@
       state.plan.mb = mb;
       state.plan.pkgId = 'custom';
       state.plan.customName = nameEl && nameEl.value.trim() ? nameEl.value.trim().slice(0, 40) : null;
-      state.confirmed = false; state.sheet = null; save(); render(); return;
+      state.confirmed = false; state.customOpen = false; save(); render(); return;
     }
     if (act === 'confirm-plan') { state.confirmed = true; save(); render(); return; }
 
