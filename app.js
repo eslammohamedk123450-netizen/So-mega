@@ -112,7 +112,7 @@
   /* ---------- الحالة ---------- */
   var KEY = 'somega.web.v2';
   var DEFAULTS = {
-    plan: { operatorId: 'vodafone_eg', mb: 61440, renewalDay: 12 },
+    plan: { operatorId: 'vodafone_eg', mb: 60000, renewalDay: 12 },
     range: 'month',
     modes: {
       whatsapp: 'allowed', tiktok: 'always', youtube: 'background', chrome: 'allowed',
@@ -145,7 +145,7 @@
   function intFmt(n) { return n.toLocaleString('en-US'); }
   function gbShort(n) { var v = round1(n); return Number.isInteger(v) ? String(v) : v.toFixed(1); }
   function appOf(id) { return APPS.filter(function (a) { return a.id === id; })[0]; }
-  function planGb() { return round1(state.plan.mb / 1024); }
+  function planGb() { return round1(state.plan.mb / 1000); }   // 1000 ميجا = جيجا، زي مثال التصميم
   function rangeTotal() {
     if (state.range === 'day') return MONTH[MONTH.length - 1];
     if (state.range === 'week') return round1(MONTH.slice(-7).reduce(function (a, b) { return a + b; }, 0));
@@ -261,10 +261,10 @@
       '<div class="row"><span class="num">' + gb(total) + '</span><span class="unit">جيجا</span>' +
       '<span class="plan">من ' + gbShort(planGb()) + ' جيجا</span></div></div>';
 
-    var usedShare = Math.min(100, (total / planGb()) * 100);
-    html += '<div class="split"><span style="width:' + usedShare.toFixed(1) + '%;display:flex;height:100%">' +
+    /* الشريط مليان 100% زي الرسم: تنزيل بعده رفع بنسب المجموع. المتخلف من الباقة مالوش ذيل فاضي هنا. */
+    html += '<div class="split" role="img" aria-label="تنزيل ' + gb(dl) + ' جيجا ورفع ' + gb(ul) + ' جيجا من ' + gb(total) + ' جيجا">' +
       '<i class="dl" style="width:' + ((dl / total) * 100).toFixed(1) + '%"></i>' +
-      '<i class="ul" style="width:' + ((ul / total) * 100).toFixed(1) + '%"></i></span></div>';
+      '<i class="ul" style="width:' + ((ul / total) * 100).toFixed(1) + '%"></i></div>';
 
     html += '<div class="legend">' +
       '<span class="item"><span class="dot blue"></span>' + (SH.split_download || 'تنزيل') + ' <b>' + gb(dl) + '</b> <span class="u">جيجا</span></span>' +
