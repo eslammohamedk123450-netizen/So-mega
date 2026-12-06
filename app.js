@@ -587,6 +587,14 @@
     return screenUsage();
   }
 
+  /* التركيز بعد إعادة الرسم: innerHTML بتبلّي التركيز على BODY، فبنحتفظ بمكان العنصر
+     اللي اتفاعل معاه من الكيبورد ونرجّعه بعد الرسم (أو زر الرجوع لو الشاشة اتغيّرت). */
+  var pendingFocus = '';
+  function focusKey(el) {
+    if (!el || !el.dataset) return '';
+    return [el.dataset.act || '', el.dataset.id || el.dataset.route || el.dataset.v || ''].join('|');
+  }
+
   function render() {
     var r = route();
     var key = r.name + '/' + (r.param || '');
@@ -596,6 +604,18 @@
     var html = view.phase === 'loading' ? skeleton(r) : (view.phase === 'error' ? errorState() : screenFor(r));
     if (state.sheet && view.phase === 'ready') html += sheet(state.sheet);
     screen.innerHTML = html;
+    if (pendingFocus && view.phase === 'ready') {
+      var again = Array.prototype.slice.call(screen.querySelectorAll('[data-act]')).filter(function (el) {
+        return focusKey(el) === pendingFocus;
+      })[0];
+      if (again) again.focus();
+      else {
+        // العنصر نفسه مش موجود في الشاشة الجديدة (فتح تطبيق مثلاً)، فالمكان المنطقي هو زر الرجوع.
+        var bk = screen.querySelector('.back');
+        if (bk) bk.focus();
+      }
+      pendingFocus = '';
+    }
     nav.innerHTML = navBar(r.name);
     screen.scrollTop = 0;
     var slider = document.getElementById('limitSlider');
@@ -714,6 +734,7 @@
     var el = e.target.closest('[data-act]');
     if (!el || el.tagName === 'BUTTON' || el.tagName === 'INPUT') return;
     e.preventDefault();
+    pendingFocus = focusKey(el);
     el.click();
   });
 
