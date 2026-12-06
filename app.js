@@ -386,7 +386,7 @@
     var html = topInner('الحدود');
     html += '<div class="seg"><button aria-pressed="true">تطبيق</button>' +
       '<button disabled aria-disabled="true" title="حد لكل تطبيق بس في النسخة دي">للشهر</button></div>';
-    html += '<button class="picker" data-act="limit-app">' +
+    html += '<button class="picker" data-act="limit-app-open">' +
       '<span class="tile">' + appIcon(app.id) + '</span><span class="n">' + app.name + '</span>' +
       '<span class="ch">' + ic.chevL + '</span></button>';
     html += '<div class="hero small" style="padding-top:12px"><div class="label">حد ' + app.name + ' الشهري</div>' +
@@ -497,7 +497,24 @@
   }
 
   /* ---------- الشيت (اختيار وضع الحظر) ---------- */
+  /* اختيار التطبيق اللي عليه الحد. كان زر بسهم من غير أي فعل، فبقى بيفتح الشيت ده. */
+  function limitAppSheet() {
+    var cur = state.limits.appId;
+    var html = '<div class="sheet-backdrop" data-act="sheet-close"><div class="sheet">' +
+      '<h3>اختار التطبيق</h3>' +
+      '<p class="hint">الحد بيتطبق على تطبيق واحد في النسخة دي. الحد الحالي ' + state.limits.gb + ' جيجا.</p>' +
+      APPS.map(function (a) {
+        return '<button class="opt" data-act="limit-app" data-id="' + a.id + '" aria-pressed="' + (cur === a.id) + '">' +
+          '<span class="tile" style="width:26px;height:26px;border-radius:9px;display:inline-grid;place-items:center;vertical-align:middle;margin-inline-end:8px">' + appIcon(a.id) + '</span>' +
+          a.name + ' · ' + gb(a.gb) + ' جيجا</button>';
+      }).join('') +
+      '<button class="close" data-act="sheet-close">إلغاء</button>' +
+      '</div></div>';
+    return html;
+  }
+
   function sheet(id) {
+    if (id === '__limit-app') return limitAppSheet();
     var a = appOf(id);
     var mode = state.modes[id] || 'allowed';
     var opts = [['always', 'محظور دائمًا'], ['background', 'محظور في الخلفية'], ['allowed', 'مسموح أثناء الاستخدام']];
