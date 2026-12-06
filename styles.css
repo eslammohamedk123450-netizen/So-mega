@@ -40,8 +40,10 @@ body{
 @media (max-height:900px){ .frame{height:100dvh} }
 
 /* الشريط اللي بيعلن إن البيانات محاكاة — مش جزء من التصميم */
+.demo-note.upd{color:var(--blue-deep); font-weight:700; background:#E4E9FF; cursor:pointer; gap:4px}
+.demo-note.upd svg{width:11px; height:11px}
 .demo-note{
-  flex:none; height:22px; background:var(--seg); color:var(--muted);
+  flex:none; height:22px; width:100%; border:0; padding:0; font-family:inherit; background:var(--seg); color:var(--muted);
   font-size:11px; font-weight:500; display:flex; align-items:center; justify-content:center;
 }
 .screen{flex:1; overflow-y:auto; overflow-x:hidden; padding-bottom:26px; scrollbar-width:none}
@@ -212,6 +214,32 @@ body{
 .pkg[aria-pressed="true"] .radio{background:var(--blue); border-color:var(--blue)}
 .pkg[aria-pressed="true"] .radio svg{display:block}
 
+/* ٤.٧ب عائلة الباقات: صف بيدخل جوه العائلة */
+.fam{display:flex; align-items:center; gap:10px; border:1px solid var(--line); border-radius:14px; background:var(--card); padding:12px 14px; margin:0 18px 9px; cursor:pointer; font-family:inherit; text-align:start; width:calc(100% - 36px)}
+.fam .body{flex:1; min-width:0}
+.fam .n{display:block; font-size:13.5px; font-weight:700}
+.fam .d{display:block; font-size:11px; font-weight:500; color:var(--muted); margin-top:2px}
+.fam .cnt{font-size:11px; font-weight:700; color:var(--muted); flex:none}
+.fam .ch{color:#C3CADB; display:grid; place-items:center; flex:none}
+.fam .ch svg{width:15px; height:15px}
+.pkg .d.apps{color:var(--blue-deep); font-weight:600; margin-top:3px}
+.unitchip{font-size:9.5px; font-weight:800; color:var(--muted); background:var(--seg); border-radius:7px; padding:3px 6px; flex:none; white-space:nowrap}
+.pkg.custom .n,.fam.custom .n{color:var(--blue-deep)}
+.fam-note{margin-top:2px}
+.selcap{margin-top:12px}
+.empty{margin:20px 18px 0; border:1px solid var(--line); border-radius:16px; background:var(--card); padding:26px 18px; text-align:center}
+.empty .tile{width:44px; height:44px; border-radius:14px; background:var(--tile); color:var(--blue-deep); border:0; margin:0 auto}
+.empty .tile svg{width:22px; height:22px}
+.empty h3{font-size:15px; font-weight:800; margin:12px 0 0}
+.empty p{font-size:11.5px; font-weight:500; color:var(--muted); line-height:1.7; margin:8px 0 0}
+.plans-top{display:flex; flex-direction:column; min-height:100%}
+.plans-top .planpin{margin-top:auto}
+.plans-top .btn{margin-bottom:14px}
+.field.soft input{font-size:15px; font-weight:700; letter-spacing:0}
+.field.soft input::placeholder{color:#A8B0C2; font-weight:500}
+.flabel{font-size:11px; font-weight:700; color:var(--muted); margin:14px 2px 6px}
+.empty .opt{margin-top:16px; width:100%; background:var(--ground); border:1px solid var(--line); border-radius:14px; padding:12px; font-family:inherit; font-size:13px; font-weight:700; color:var(--blue-deep); cursor:pointer}
+
 /* ٤.١٦ حقل الميجا */
 .field{display:flex; align-items:center; height:54px; border-radius:14px; border:1.5px solid var(--blue); box-shadow:0 0 0 3px rgba(77,107,254,.10); background:var(--card); margin:0 18px; padding:0 14px}
 .field input{border:0; background:none; flex:1; font-family:inherit; font-size:22px; font-weight:800; letter-spacing:.5px; color:var(--navy); text-align:start; font-variant-numeric:tabular-nums; min-width:0}
@@ -250,11 +278,13 @@ input[type=range]::-moz-range-thumb{width:24px; height:24px; border-radius:50%; 
 .tr.th .date{font-size:11px; font-weight:500; color:var(--muted)}
 
 /* ٤.١٧ كارت الصلاحية */
-.perm-intro{text-align:center; padding:28px 18px 0}
-.perm-intro .logo{width:56px; height:56px; border-radius:16px; background:var(--blue); display:grid; place-items:center; margin:0 auto 18px}
-.perm-intro h1{font-size:21px; font-weight:800; margin:0 0 8px}
-.perm-intro p{font-size:13px; font-weight:500; color:var(--muted); line-height:1.55; margin:0 auto; max-width:40ch}
-.perm{display:flex; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; margin:12px 18px 0}
+.permwrap{display:flex; flex-direction:column; min-height:100%; padding:0 18px}
+.perm-intro{text-align:start; padding:0; margin-top:176px}
+.perm-intro .logo{width:44px; height:44px; border-radius:14px; background:var(--blue); display:grid; place-items:center; margin:0 0 12px auto}
+.perm-intro h1{font-size:21px; font-weight:800; margin:0 0 10px}
+.perm-intro p{font-size:13px; font-weight:500; color:var(--muted); line-height:1.62; margin:0}
+.perm{display:flex; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:17px; margin:19px 0 0}
+.perm + .perm{margin-top:26px}
 .perm .tile{width:36px; height:36px; border-radius:12px; background:var(--tile); border:0; color:var(--blue-deep)}
 .perm .tile svg{width:18px; height:18px}
 .perm .head{display:flex; align-items:center; gap:6px}
@@ -262,8 +292,12 @@ input[type=range]::-moz-range-thumb{width:24px; height:24px; border-radius:50%; 
 .perm .state{margin-inline-start:auto; font-size:11.5px; font-weight:700; color:#8A93A8; display:flex; align-items:center; gap:4px}
 .perm .state.ok{color:var(--blue-deep)}
 .perm .state svg{width:13px; height:13px}
-.perm p{font-size:12px; font-weight:500; color:var(--muted); line-height:1.55; margin:6px 0 0}
+.perm p{font-size:11.5px; font-weight:500; color:var(--muted); line-height:1.66; margin:8px 0 0}
 .perm .body{flex:1}
+.perm-foot{margin-top:auto; padding:10px 0 4px}
+.perm-foot .btn{width:100%; margin:0}
+.perm-hint{text-align:center; font-size:12px; font-weight:500; color:var(--muted); margin:10px 0 0}
+.permwrap .perm-note{margin:14px 0 0; font-size:11px; padding:9px 12px}
 
 /* كارت المستخدم من الحد */
 .used{padding:14px}
@@ -336,3 +370,40 @@ input[type=range]:focus-visible { outline: 2px solid var(--blue-deep); outline-o
 .err h2{font-size:17px;font-weight:800}
 .err p{font-size:12.5px;font-weight:500;color:var(--muted);line-height:1.6;margin:0}
 .err .btn{margin-top:8px;min-width:180px}
+
+
+/* ---------- الرئيسية على شبكة A ---------- */
+.topbar.home{padding-top:16px}
+.seg.net{width:170px; margin:14px 18px 0 auto; height:38px; padding:3px}
+.seg.net button{font-size:12.5px; font-weight:700}
+.hero.home .num{font-size:68px}
+.hero.home .num.words{font-size:34px}
+.meter{height:6px; border-radius:3px; background:var(--line-soft); margin:16px 18px 0; overflow:hidden; display:flex}
+.meter i{display:block; height:100%; background:var(--blue); border-radius:3px; margin-inline-end:auto}
+.meterline{display:flex; align-items:baseline; margin:7px 18px 0; font-size:12px; font-weight:500; color:var(--muted)}
+.dertag{font-size:10px; font-weight:700; color:var(--muted); background:var(--seg); border-radius:7px; padding:2px 6px; align-self:center; white-space:nowrap}
+.meterline .pct{margin-inline-end:auto; color:var(--blue-deep); font-weight:800; font-size:12.5px}
+.card.du{display:flex; margin:16px 18px 0; border:1px solid var(--line); border-radius:14px; background:var(--card); padding:10px 0 12px}
+.card.du .col{flex:1; text-align:center}
+.card.du .col + .col{border-inline-start:1px solid var(--line-soft)}
+.card.du .lab{display:flex; align-items:center; justify-content:center; gap:6px; font-size:12px; font-weight:500; color:var(--muted)}
+.card.du .v{font-size:17px; font-weight:800; color:var(--navy); margin-top:5px}
+.card.du .v .u{font-size:11.5px; font-weight:500; color:var(--muted); margin-inline-start:3px}
+.card.hchart{margin:16px 18px 0; border:1px solid var(--line); border-radius:14px; background:var(--card); padding:12px 12px 16px}
+.hchart .head{display:flex; align-items:center; margin-bottom:12px}
+.hchart .head h3{font-size:13px; font-weight:700; margin:0}
+.hchart .key{margin-inline-start:auto; display:flex; align-items:center; gap:5px; font-size:11px; font-weight:500; color:var(--muted)}
+.bars.home{height:61px; gap:1.7px; margin-top:0; border-bottom:1px solid var(--line)}
+.axis.home{position:relative; height:13px; margin-top:1px; font-size:10px; font-weight:500; color:var(--muted)}
+.sec.home{padding-top:15px}
+.screen.home{padding-bottom:0}
+.homelist .app{padding:7px 18px}
+.axis.home span{position:absolute; transform:translateX(50%)}
+.nav .badge{position:absolute; top:6px; inset-inline-end:calc(50% - 14px); width:7px; height:7px; border-radius:50%; background:var(--blue)}
+.nav button{position:relative}
+.presets{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:0 0 12px}
+.presets button{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 6px; font-family:inherit; font-size:12.5px; font-weight:700; color:var(--navy); cursor:pointer}
+.presets button[aria-pressed="true"]{border-color:var(--blue); color:var(--blue-deep); box-shadow:inset 0 0 0 1px var(--blue)}
+.rangecal{display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin:4px 0 10px}
+.rangecal button{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px 0; font-family:inherit; font-size:12px; font-weight:700; cursor:pointer}
+.rangecal button[aria-pressed="true"]{border-color:var(--blue); color:var(--blue-deep); box-shadow:inset 0 0 0 1px var(--blue)}

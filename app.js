@@ -79,6 +79,11 @@
   var TODAY = 24;              // اليوم في التصميم 24 ديسمبر
   var MONTH_TOTAL = round1(MONTH.reduce(function (a, b) { return a + b; }, 0));
 
+  /* سلسلة الرسم اليومي زي ما هي مرسومة في الرسم A: القمة 1.2 جيجا يوم 12،
+     والنهاردة يوم 24. الأرقام مستخرجة من أطوال الأعمدة في الرسم نفسه. */
+  var HOME_DAILY = [0.30, 0.26, 0.31, 0.66, 0.77, 0.28, 0.36, 0.30, 0.33, 0.26, 0.62, 1.20,
+                    0.24, 0.38, 0.28, 0.31, 0.30, 0.55, 0.73, 0.26, 0.40, 0.30, 0.33, 0.31];
+
   /* يوتيوب: مجموعه 8.4 وأعلى يوم 12 ديسمبر = 1.2 */
   /* يوتيوب: نفس توزيع أيام الشهر (مش أرقام مخترعة)، مجموعها 8.4، وأعلى يوم 12 ديسمبر = 1.2
      زي كارت "أعلى يوم". اليوم 12 هو القمة، والباقي بيتوزّع بنسبة أيام الشهر. */
@@ -102,6 +107,7 @@
     { id: 'etisalat_eg', name: 'اتصالات' }, { id: 'we_eg', name: 'وي' }
   ];
   var OP_LETTER = { vodafone_eg: 'ف', orange_eg: 'أ', etisalat_eg: 'ا', we_eg: 'و' };
+  var OP_ORDER = ['vodafone_eg', 'etisalat_eg', 'orange_eg', 'we_eg'];   // ترتيب التصميم
   var PACKAGES = [
     { gb: 15, desc: 'تصلح للاستخدام خفيف' },
     { gb: 30, desc: 'الأنسب للاستخدام اليومي' },
@@ -120,8 +126,10 @@
   /* ---------- الحالة ---------- */
   var KEY = 'somega.web.v2';
   var DEFAULTS = {
-    plan: { operatorId: 'vodafone_eg', mb: 60000, renewalDay: 12 },
+    plan: { operatorId: 'vodafone_eg', mb: 60000, renewalDay: 12, pkgId: null, customName: null },
     range: 'month',
+    customDay: null,
+    net: 'mobile',
     modes: {
       whatsapp: 'allowed', tiktok: 'always', youtube: 'background', chrome: 'allowed',
       play: 'always', instagram: 'allowed', facebook: 'always', telegram: 'background', maps: 'allowed'
@@ -153,22 +161,48 @@
     : (update.state === 'up-to-date' ? 'آخر نسخة' : 'مش معروف');
 
   /* ---------- أدوات ---------- */
-  var MB_PER_GB = 1000;        // 1000 ميجا = جيجا، زي مثال الرسم: 60,000 ميجا = 60.0 جيجا
   function round1(n) { return Math.round(n * 10) / 10; }
   function gb(n) { return round1(n).toFixed(1); }
   function intFmt(n) { return n.toLocaleString('en-US'); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
   function gbShort(n) { var v = round1(n); return Number.isInteger(v) ? String(v) : v.toFixed(1); }
   function appOf(id) { return APPS.filter(function (a) { return a.id === id; })[0]; }
-  function planGb() { return round1(state.plan.mb / MB_PER_GB); }
-  function rangeTotal() {
-    if (state.range === 'day') return MONTH[MONTH.length - 1];
-    if (state.range === 'week') return round1(MONTH.slice(-7).reduce(function (a, b) { return a + b; }, 0));
-    return MONTH_TOTAL;
+  function planGb() { return round1(state.plan.mb / 1000); }   // 1000 ميجا = جيجا، زي مثال التصميم
+  function rangeDays() {
+    /* مفيش سلسلة بالساعة في البيانات، فآخر ساعة = استهلاك اليوم ÷ 24. */
+    if (state.range === 'hour') return [round1(MONTH[TODAY - 1] / 24)];
+    if (state.range === 'yesterday') return [MONTH[TODAY - 2]];
+    if (state.range === 'week') return MONTH.slice(-7);
+    if (state.range === 'custom' && state.customDay) {
+      var v = MONTH[state.customDay - 1];
+      return [v == null ? 0 : v];
+    }
+    return MONTH;
   }
+  function rangeTotal() {
+    return round1(rangeDays().reduce(function (a, b) { return a + b; }, 0));
+  }
+  /* نسبة الواي فاي من الإجمالي: نفس نسبة شاشة التطبيق (0.82 موبايل). */
+  function netShare() { return state.net === 'wifi' ? 0.18 : 1; }
   function rangeLabel() {
-    if (state.range === 'day') return 'إجمالي اليوم';
-    if (state.range === 'week') return 'إجمالي آخر 7 أيام';
-    return 'إجمالي ديسمبر';
+    if (state.range === 'hour') return 'الاستهلاك آخر ساعة';
+    if (state.range === 'day') return 'الاستهلاك اليوم';
+    if (state.range === 'yesterday') return 'الاستهلاك أمس';
+    if (state.range === 'week') return 'الاستهلاك آخر 7 أيام';
+    if (state.range === 'custom' && state.customDay) return 'الاستهلاك يوم ' + state.customDay + ' ديسمبر';
+    return 'الاستهلاك هذا الشهر';
+  }
+  function rangeChip() {
+    if (state.range === 'hour') return 'آخر ساعة';
+    if (state.range === 'day') return 'اليوم';
+    if (state.range === 'yesterday') return 'أمس';
+    if (state.range === 'week') return 'آخر 7 أيام';
+    if (state.range === 'custom' && state.customDay) return 'يوم ' + state.customDay;
+    return 'ديسمبر';
   }
   function scale() { return rangeTotal() / MONTH_TOTAL; }
   function blockCount() {
@@ -194,16 +228,17 @@
     ];
     return items.map(function (it) {
       var active = it.r === route || (route === 'app' && it.r === 'usage');
+      var badge = it.r === 'settings' && update.state === 'update-available';
       return '<button data-act="nav" data-route="' + it.r + '"' + (active ? ' aria-current="page"' : '') + '>' +
-        '<span class="house">' + it.i + '</span><span>' + it.t + '</span></button>';
+        '<span class="house">' + it.i + '</span><span>' + it.t + '</span>' + (badge ? '<span class="badge"></span>' : '') + '</button>';
     }).join('');
   }
 
   function topHome() {
-    return '<div class="topbar">' +
+    return '<div class="topbar home">' +
       '<span class="logo">' + ic.wifi.replace('currentColor', '#fff') + '</span>' +
       '<span class="brand">سو ميجا</span>' +
-      '<button class="chip">ديسمبر ' + ic.chevD + '</button>' +
+      '<button class="chip" data-act="range-sheet">' + rangeChip() + ' ' + ic.chevD + '</button>' +
       '</div>';
   }
 
@@ -249,44 +284,56 @@
 
   /* ---------- الشاشات ---------- */
   function screenUsage() {
-    var total = rangeTotal();
-    var k = scale();
-    var dl = round1(total * 0.86);
+    var base = rangeTotal();
+    var rawTotal = base * netShare();          // قبل التقريب: 18 ميجا مش صفر
+    var total = round1(rawTotal);
+    var k = MONTH_TOTAL ? total / MONTH_TOTAL : 0;
+    var dlShare = (typeof F.downloadFraction === 'number') ? F.downloadFraction : 0.86;
+    var dl = round1(total * dlShare);
     var ul = round1(total - dl);
+    var plan = planGb();
+    var pct = plan > 0 ? Math.min(100, Math.round((total / plan) * 100)) : 0;
+    /* مستخدم أقل من 1% مش صفر: الرقم اللي جنبه بيقول 0.1، فالمتر مش يخالفه. */
+    var pctText = (pct === 0 && rawTotal > 0) ? 'أقل من 1% مستخدم' : pct + '% مستخدم';
+    var left = round1(Math.max(0, plan - total));
+    var top5 = APPS.slice(0, 5);
+    var topSum = round1(top5.reduce(function (a2, b2) { return a2 + round1(b2.gb * k); }, 0));
+    var rest = round1(Math.max(0, total - topSum));
     var maxGb = APPS[0].gb;
     var html = topHome();
 
-    if (update.state === 'update-available' && !state.updateDismissed) {
-      html += '<div class="note" style="display:flex;align-items:center;gap:8px;padding:10px 12px;margin-top:10px">' +
-        '<span style="width:32px;height:32px;border-radius:10px;background:var(--tile);display:grid;place-items:center;color:var(--blue-deep);flex:none">' + ic.update + '</span>' +
-        '<span style="flex:1;font-size:11.5px;font-weight:500;color:var(--navy)">فيه نسخة أحدث: ' + LATEST_VERSION + '</span>' +
-        '<button class="chip" data-act="open-update" style="height:26px;font-size:11px;font-weight:700">تحديث</button>' +
-        '<button class="chip" data-act="dismiss-update" style="height:26px;font-size:11px;font-weight:700">لاحقًا</button>' +
-        '</div>';
-    }
-
-    html += '<div class="seg filter">' +
-      ['month:شهر', 'week:أسبوع', 'day:يوم'].map(function (p) {
-        var v = p.split(':')[0];
-        return '<button data-act="range" data-v="' + v + '" aria-pressed="' + (state.range === v) + '">' + p.split(':')[1] + '</button>';
+    html += '<div class="seg net filter">' +
+      [['mobile', 'موبايل'], ['wifi', 'واي فاي']].map(function (p2) {
+        return '<button data-act="net" data-v="' + p2[0] + '" aria-pressed="' + (state.net === p2[0]) + '">' + p2[1] + '</button>';
       }).join('') + '</div>';
 
-    html += '<div class="hero"><div class="label">' + rangeLabel() + '</div>' +
-      '<div class="row"><span class="num">' + gb(total) + '</span><span class="unit">جيجا</span>' +
-      '<span class="plan">من ' + gbShort(planGb()) + ' جيجا</span></div></div>';
+    /* الرقم اللي جانبه "تقديري" مش مقروء: آخر ساعة = اليوم ÷ 24، والواي فاي نسبة مفترضة.
+       الباقة اللي على الشمال مقروءة، فالفرق بين الاتنين بيبان عند الرقم نفسه. */
+    var der = (state.range === 'hour' || state.net === 'wifi');
+    /* 18 ميجا مطبوعة 0.0 هي نفس الكذبة اللي في المتر بس أصغر: بنقول أقل من 0.1 بنفس الوحدة. */
+    var heroNum = (rawTotal > 0 && total === 0) ? 'أقل من 0.1' : gb(total);
+    html += '<div class="hero home"><div class="label">' + rangeLabel() + '</div>' +
+      '<div class="row"><span class="num' + (heroNum.length > 4 ? ' words' : '') + '">' + heroNum + '</span><span class="unit">جيجا</span>' +
+      (der ? '<span class="dertag">تقديري</span>' : '') +
+      '<span class="plan">من ' + gbShort(plan) + ' جيجا</span></div></div>';
 
-    /* الشريط مليان 100% زي الرسم: تنزيل بعده رفع بنسب المجموع. المتخلف من الباقة مالوش ذيل فاضي هنا. */
-    html += '<div class="split" role="img" aria-label="تنزيل ' + gb(dl) + ' جيجا ورفع ' + gb(ul) + ' جيجا من ' + gb(total) + ' جيجا">' +
-      '<i class="dl" style="width:' + ((dl / total) * 100).toFixed(1) + '%"></i>' +
-      '<i class="ul" style="width:' + ((ul / total) * 100).toFixed(1) + '%"></i></div>';
+    html += '<div class="meter" role="img" aria-label="مستخدم ' + pct + ' في المية من الباقة"><i style="width:' + (rawTotal > 0 ? Math.max(pct, 1.2) : 0).toFixed(1) + '%"></i></div>';
+    html += '<div class="meterline"><span class="pct">' + pctText + '</span><span>متبقي ' + gb(left) + ' جيجا</span></div>';
 
-    html += '<div class="legend">' +
-      '<span class="item"><span class="dot blue"></span>' + (SH.split_download || 'تنزيل') + ' <b>' + gb(dl) + '</b> <span class="u">جيجا</span></span>' +
-      '<span class="item"><span class="dot amber"></span>' + (SH.split_upload || 'رفع') + ' <b>' + gb(ul) + '</b> <span class="u">جيجا</span></span>' +
-      '</div>';
+    html += '<div class="card du">' +
+      '<div class="col"><div class="lab"><span class="dot blue"></span>' + (SH.split_download || 'تنزيل') + '</div>' +
+      '<div class="v">' + gb(dl) + ' <span class="u">جيجا</span></div></div>' +
+      '<div class="col"><div class="lab"><span class="dot amber"></span>' + (SH.split_upload || 'رفع') + '</div>' +
+      '<div class="v">' + gb(ul) + ' <span class="u">جيجا</span></div></div></div>';
 
-    html += '<div class="sec"><h2>كل التطبيقات</h2><span class="count">' + APPS.length + ' تطبيقات</span></div>';
-    html += APPS.map(function (a) { return appRow(a, maxGb, k); }).join('');
+    html += '<div class="card hchart"><div class="head"><h3>' + (SH.chart_daily_title || 'الاستهلاك اليومي') + '</h3>' +
+      '<span class="key"><span class="dot amber"></span>' + (SH.chart_today || 'اليوم') + '</span></div>' +
+      '<div class="bars home">' + bars(HOME_DAILY, 31, TODAY) + '</div>' +
+      '<div class="axis home">' + axis(31) + '</div></div>';
+
+    html += '<div class="sec tight home"><h2>' + (SH.apps_title || 'أكثر التطبيقات') + '</h2>' +
+      '<span class="count">' + (SH.top_apps_rest || 'باقي التطبيقات') + ' ' + gb(rest) + ' جيجا</span></div>';
+    html += '<div class="homelist">' + top5.map(function (a2) { return appRow(a2, maxGb, k); }).join('') + '</div>';
     return html;
   }
 
@@ -386,7 +433,7 @@
     var html = topInner('الحدود');
     html += '<div class="seg"><button aria-pressed="true">تطبيق</button>' +
       '<button disabled aria-disabled="true" title="حد لكل تطبيق بس في النسخة دي">للشهر</button></div>';
-    html += '<button class="picker" data-act="limit-app-open">' +
+    html += '<button class="picker" data-act="limit-app">' +
       '<span class="tile">' + appIcon(app.id) + '</span><span class="n">' + app.name + '</span>' +
       '<span class="ch">' + ic.chevL + '</span></button>';
     html += '<div class="hero small" style="padding-top:12px"><div class="label">حد ' + app.name + ' الشهري</div>' +
@@ -402,7 +449,7 @@
       '<div class="head"><h3>المستخدم من الحد</h3><span class="pct">' + pct + '% مستخدم</span></div>' +
       '<div class="track"><i style="width:' + Math.min(100, pct) + '%"></i></div>' +
       '<div class="foot"><span class="now">' + gb(used) + ' من ' + gbShort(limit) + ' جيجا</span>' +
-      '<span class="left">' + (limit > 0 ? 'متبقي ' + gb(Math.max(0, limit - used)) + ' جيجا' : 'مفيش حد متحدد') + '</span></div></div>';
+      '<span class="left">متبقي ' + gb(Math.max(0, limit - used)) + ' جيجا</span></div></div>';
     html += '<div class="sec tight"><h2>حدود تانية</h2><span class="count">تطبيقات</span></div>';
     html += '<div class="card">' + ['instagram', 'chrome'].map(function (id) {
       var a = appOf(id), lim = L.others[id] || 1;
@@ -418,44 +465,238 @@
     return html;
   }
 
-  function screenPlans() {
+  /* ---------- كتالوج الباقات: شركة ← عائلة ← اللي جوه العائلة ---------- */
+  var CAT = window.SO_MEGA_CATALOGUE || { operators: [] };
+  var UNIT_AR = { MB: 'ميجا', GB: 'جيجا', flex: 'فليكس', mix: 'ميكس', kix: 'كيكس', super_mega: 'سوبر ميجا' };
+
+  /* العائلات من حقل kind في الكتالوج. اسم كل عائلة هو اسم الشركة لنفس المنتج،
+     والوصف بيقول اللي جواها. كارت الفكة مالوش باقات في الكتالوج خالص،
+     فالعائلة موجودة عن قصد ومفيش تحتها حاجة. */
+  var FAMILIES = {
+    vodafone_eg: [
+      { id: 'card', kind: null, name: 'كارت فكة', desc: 'كارت شحن بكود، مفيش حجم ولا مدة' },
+      { id: 'mixed_flex', kind: 'mixed_flex', name: 'باقات فليكس', desc: 'نت ودقايق ورسايل بوحدات الشركة' },
+      { id: 'app_specific', kind: 'app_specific', name: 'ميجات', desc: 'ميجات لتطبيق واحد' }
+    ],
+    etisalat_eg: [
+      { id: 'card', kind: null, name: 'كارت فكة', desc: 'كارت شحن بكود، مفيش حجم ولا مدة' },
+      { id: 'mixed_flex', kind: 'mixed_flex', name: 'باقات فليكس', desc: 'نت ودقايق ورسايل بوحدات الشركة' }
+    ],
+    orange_eg: [
+      { id: 'card', kind: null, name: 'كارت فكة', desc: 'كارت شحن بكود، مفيش حجم ولا مدة' },
+      { id: 'app_specific', kind: 'app_specific', name: 'ميجات', desc: 'ميجات لتطبيق واحد' }
+    ],
+    we_eg: [
+      { id: 'card', kind: null, name: 'كارت فكة', desc: 'كارت شحن بكود، مفيش حجم ولا مدة' },
+      { id: 'mixed_flex', kind: 'mixed_flex', name: 'باقات فليكس', desc: 'نت ودقايق ورسايل بوحدات الشركة' }
+    ]
+  };
+
+  function catOp(id) {
+    return CAT.operators.filter(function (o) { return o.id === id; })[0] || null;
+  }
+  function opNameOf(id) {
+    var o = OPERATORS.filter(function (x) { return x.id === id; })[0];
+    if (o) return o.name;
+    var c = catOp(id);
+    return c ? c.name : id;
+  }
+  /* العائلات اللي اتسمّت بس: كارت فكة، باقات فليكس، ميجات. عائلة ملهاش باقات
+     عند الشركة مش بتظهر أصلاً بدل ما تظهر فاضية، وكارت الفكة بيظهر عند الأربعة. */
+  function famList(opId) {
+    var op = catOp(opId);
+    if (!op) return [];
+    return (FAMILIES[opId] || []).filter(function (f) {
+      return !f.kind || op.packages.some(function (p) { return p.kind === f.kind; });
+    });
+  }
+  function famOf(opId, famId) {
+    return famList(opId).filter(function (f) { return f.id === famId; })[0] || null;
+  }
+  function famPkgs(opId, famId) {
+    var op = catOp(opId), f = famOf(opId, famId);
+    if (!op || !f || !f.kind) return [];
+    return op.packages.filter(function (p) { return p.kind === f.kind; });
+  }
+  /* الحجم بوحدة الشركة زي الكتالوج. الرقم اللي في الاسم سعر عند الشركة مش حجم، فمش بنقراه. */
+  function pkgSizeText(p) {
+    if (p.value == null) return 'الحجم مش موضح';
+    return intFmt(p.value) + ' ' + (UNIT_AR[p.unit] || p.unit);
+  }
+  /* الميجا اللي الباقة بتتحول بيها: الوحدة الصريحة، أو أقصى حجم نت للوحدات المختلطة.
+     سوبر ميجا مالوش رقم ميجا في الكتالوج، فبيرجع null ومش بيتحوّل لباقة جيجا. */
+  function pkgMb(p) {
+    if (p.unit === 'MB' && p.value != null) return p.value;
+    if (p.unit === 'GB' && p.value != null) return p.value * 1000;
+    if (p.maxMb != null) return p.maxMb;
+    return null;
+  }
+  function allPkgs() {
+    var out = [];
+    CAT.operators.forEach(function (o) { o.packages.forEach(function (p) { out.push(p); }); });
+    return out;
+  }
+  function selPkg() {
+    var id = state.plan.pkgId;
+    if (!id) return null;
+    if (id === 'custom') {
+      return {
+        id: 'custom', name: state.plan.customName || 'باقة مخصصة', custom: true,
+        sizeText: intFmt(state.plan.mb) + ' ميجا', mb: state.plan.mb
+      };
+    }
+    var p = allPkgs().filter(function (x) { return x.id === id; })[0];
+    if (!p) return null;
+    return { id: p.id, name: p.name, sizeText: pkgSizeText(p), mb: pkgMb(p), pkg: p };
+  }
+  function selNote(sel) {
+    if (!sel) return '';
+    if (sel.custom) return 'حجمها اللي كتبته انت، مش من الكتالوج';
+    if (sel.mb == null) return 'الحجم بوحدة الشركة، ومفيش رقم ميجا في الكتالوج';
+    if (sel.pkg.unit !== 'MB' && sel.pkg.unit !== 'GB') {
+      return sel.sizeText + ' · أقصى ' + intFmt(sel.mb) + ' ميجا نت = ' + gb(sel.mb / 1000) + ' جيجا';
+    }
+    return sel.sizeText + ' = ' + gb(sel.mb / 1000) + ' جيجا';
+  }
+
+  function topPlans(title, upTo) {
+    return '<div class="topbar inner">' +
+      '<button class="back" data-act="plan-up" data-to="' + upTo + '" aria-label="رجوع">' + ic.back + '</button>' +
+      '<span class="title">' + esc(title) + '</span></div>';
+  }
+
+  /* كارت "الباقة المختارة": الرقم اللي بيتحسب عليه الرئيسية، وتأكيده.
+     سطر الحساب اللي المالك ظبطه (1000 ميجا = جيجا) سايبه بالحرف. */
+  function planCard() {
     var plan = state.plan;
-    var html = topInner('الباقات');
-    html += '<div class="sec tight"><h2>الشركة</h2><span class="count">اختار شركتك</span></div>';
-    var OP_ORDER = ['vodafone_eg', 'etisalat_eg', 'orange_eg', 'we_eg'];   // ترتيب التصميم
-    var orderedOps = OP_ORDER.map(function (id) { return OPERATORS.filter(function (o) { return o.id === id; })[0]; }).filter(Boolean);
-    html += '<div class="ops">' + orderedOps.map(function (o) {
-      return '<button class="op" data-act="op" data-id="' + o.id + '" aria-pressed="' + (plan.operatorId === o.id) + '">' +
-        '<span class="letter">' + (OP_LETTER[o.id] || o.name.charAt(0)) + '</span>' +
-        '<span class="n">' + o.name + '</span>' +
-        '<span class="check">' + ic.check + '</span></button>';
-    }).join('') + '</div>';
-
-    html += '<div class="sec"><h2>الباقات</h2><span class="count">' + PACKAGES.length + ' باقات</span></div>';
-    html += PACKAGES.map(function (p) {
-      var on = Math.round(plan.mb / MB_PER_GB) === p.gb;
-      return '<button class="pkg" data-act="pkg" data-gb="' + p.gb + '" aria-pressed="' + on + '">' +
-        '<span class="body"><span class="n">باقة ' + p.gb + ' جيجا</span><span class="d">' + p.desc + '</span></span>' +
-        '<span class="radio">' + ic.check + '</span></button>';
-    }).join('');
-
-    html += '<div class="sec"><h2>الباقة المختارة</h2><span class="count">اكتب الميجا بتاعتك</span></div>';
+    var sel = selPkg();
+    var html = '<div class="sec"><h2>الباقة المختارة</h2><span class="count">' +
+      (sel ? esc(sel.name) : 'اكتب الميجا بتاعتك') + '</span></div>';
     html += '<div class="field"><input id="mbInput" inputmode="numeric" value="' + intFmt(plan.mb) + '" data-act="mb"><span class="u">ميجا</span></div>';
-    html += '<div class="caption">' + intFmt(plan.mb) + ' ميجا = ' + gb(plan.mb / MB_PER_GB) + ' جيجا · تقدر تغيّر الرقم</div>';
+    html += '<div class="caption">' + intFmt(plan.mb) + ' ميجا = ' + gb(plan.mb / 1000) + ' جيجا · تقدر تغيّر الرقم</div>';
+    if (sel) html += '<div class="caption">' + esc(selNote(sel)) + '</div>';
     html += '<button class="btn" data-act="confirm-plan">تأكيد الباقة</button>';
     if (state.confirmed) {
       html += '<div class="caption center" style="color:var(--blue-deep);font-weight:700">اتأكدت: ' +
-        gb(plan.mb / MB_PER_GB) + ' جيجا، التجديد يوم ' + plan.renewalDay + '</div>';
+        gb(plan.mb / 1000) + ' جيجا، التجديد يوم ' + plan.renewalDay + '</div>';
     }
     return html;
   }
 
+  function screenPlans(r) {
+    if (r.param && r.param2) return plansFamily(r.param, r.param2);
+    if (r.param) return plansFamilies(r.param);
+    return plansOperators();
+  }
+
+  function plansOperators() {
+    var plan = state.plan;
+    var html = '<div class="plans-top">' + topInner('الباقات');
+    html += '<div class="sec tight"><h2>الشركة</h2><span class="count">اختار شركتك</span></div>';
+    var orderedOps = OP_ORDER.map(function (id) { return OPERATORS.filter(function (o) { return o.id === id; })[0]; }).filter(Boolean);
+    html += '<div class="ops">' + orderedOps.map(function (o) {
+      return '<button class="op" data-act="plan-op" data-id="' + o.id + '" aria-pressed="' + (plan.operatorId === o.id) + '">' +
+        '<span class="letter">' + (OP_LETTER[o.id] || o.name.charAt(0)) + '</span>' +
+        '<span class="n">' + o.name + '</span>' +
+        '<span class="check">' + ic.check + '</span></button>';
+    }).join('') + '</div>';
+    html += '<div class="planpin">' + planCard() + '</div></div>';
+    return html;
+  }
+
+  function plansFamilies(opId) {
+    var fams = famList(opId);
+    var html = topPlans(opNameOf(opId), 'plans');
+    html += '<div class="sec tight"><h2>الباقات</h2><span class="count">اختار نوع الباقة</span></div>';
+    html += fams.map(function (f) {
+      var n = famPkgs(opId, f.id).length;
+      var cnt = f.kind ? (n + ' باقات') : 'مفيش باقات';
+      return '<button class="fam" data-act="plan-fam" data-op="' + opId + '" data-fam="' + f.id + '">' +
+        '<span class="body"><span class="n"><bdi>' + esc(f.name) + '</bdi></span>' +
+        (f.desc ? '<span class="d">' + esc(f.desc) + '</span>' : '') + '</span>' +
+        '<span class="cnt">' + cnt + '</span>' +
+        '<span class="ch">' + ic.chevL + '</span></button>';
+    }).join('');
+    /* مخصص آخر القايمة: الشخص بيكتب الاسم والحجم بنفسه. */
+    html += '<button class="fam custom" data-act="custom" aria-pressed="' + (state.plan.pkgId === 'custom') + '">' +
+      '<span class="body"><span class="n">مخصص</span><span class="d">اكتب اسم وحجم الباقة اللي انت عايزها</span></span>' +
+      '<span class="ch">' + ic.chevL + '</span></button>';
+    return html;
+  }
+
+  function plansFamily(opId, famId) {
+    var f = famOf(opId, famId);
+    if (!f) return topPlans(opNameOf(opId), 'plans/' + opId);
+    var html = topPlans(opNameOf(opId), 'plans/' + opId);
+    if (!f.kind) {
+      /* كارت الفكة: الكتالوج مالوش أي باقة ليه، فالشاشة بتقول كده ومش بتخترع باقة. */
+      html += '<div class="empty"><span class="tile">' + ic.card + '</span>' +
+        '<h3>' + esc(f.name) + '</h3>' +
+        '<p>بيتشترى بكود من التاجر، ومفيش له حجم ولا مدة في الكتالوج، فمفيش باقة تختارها هنا. الشاشة دي فاضية عن قصد.</p>' +
+        '<button class="opt" data-act="plan-up" data-to="plans/' + opId + '">رجوع للباقات</button></div>';
+      return html;
+    }
+    var pkgs = famPkgs(opId, famId);
+    var withMb = pkgs.filter(function (p) { return pkgMb(p) != null; }).length;
+    html += '<div class="sec tight"><h2>' + esc(f.name) + '</h2><span class="count">' + pkgs.length + ' باقات</span></div>';
+    html += pkgs.map(pkgRow).join('');
+    /* مخصص: الشخص بيكتب الاسم والحجم بنفسه، والحجم بيدخل على الباقة المختارة زي ما كتبه. */
+    html += '<button class="pkg custom" data-act="custom" aria-pressed="' + (state.plan.pkgId === 'custom') + '">' +
+      '<span class="body"><span class="n">مخصص</span><span class="d">اكتب اسم وحجم الباقة اللي انت عايزها</span></span>' +
+      '<span class="radio">' + ic.check + '</span></button>';
+    if (pkgs.length > withMb) {
+      html += '<div class="note fam-note">الباقات اللي مكتوب عليها «وحدة الشركة» حجمها بوحدة الشركة (سوبر ميجا)، ومفيش في الكتالوج رقم ميجا ليها، فمش بتنزل كباقة جيجا في الرئيسية.</div>';
+    }
+    var sel = selPkg();
+    if (sel) {
+      html += '<div class="caption selcap">' + esc(sel.name) + ' · ' + esc(selNote(sel)) + '</div>';
+      html += '<button class="btn" data-act="confirm-plan">تأكيد الباقة</button>';
+      if (state.confirmed) {
+        html += '<div class="caption center" style="color:var(--blue-deep);font-weight:700">اتأكدت: ' +
+          gb(state.plan.mb / 1000) + ' جيجا، التجديد يوم ' + state.plan.renewalDay + '</div>';
+      }
+    }
+    return html;
+  }
+
+  /* صف باقة: الاسم بنص الكتالوج بالحرف، وتحته الحجم والوحدة والمدة.
+     الراديو على الشمال البصري زي الرسم. الباقة اللي ملهاش رقم ميجا بتاخد شيب "وحدة الشركة"
+     مكان الراديو، لأن اختيارها مش بيغيّر رقم الباقة في الرئيسية. */
+  function pkgRow(p) {
+    var mb = pkgMb(p);
+    var on = state.plan.pkgId === p.id;
+    var d = pkgSizeText(p) + (p.validity ? ' · ' + p.validity : '');
+    var apps = (p.apps && p.apps.length)
+      ? '<span class="d apps"><bdi>' + p.apps.map(esc).join('، ') + '</bdi></span>'
+      : '';
+    return '<button class="pkg" data-act="pkg" data-id="' + p.id + '" aria-pressed="' + on + '">' +
+      '<span class="body"><span class="n"><bdi>' + esc(p.name) + '</bdi></span>' +
+      '<span class="d">' + esc(d) + '</span>' + apps + '</span>' +
+      (mb != null
+        ? '<span class="radio">' + ic.check + '</span>'
+        : '<span class="unitchip">وحدة الشركة</span>') +
+      '</button>';
+  }
+
+  function customSheet() {
+    return '<div class="sheet-backdrop" data-act="sheet-close"><div class="sheet">' +
+      '<h3>باقة مخصصة</h3>' +
+      '<p class="hint">اكتب الاسم والحجم اللي انت عايزه. الحجم ده مش من الكتالوج، فهو بيدخل على الباقة المختارة زي ما كتبته.</p>' +
+      '<div class="flabel">اسم الباقة</div>' +
+      '<div class="field soft" style="margin:0"><input id="cusName" placeholder="مثال: باقة البيت" value="' + esc(state.plan.customName || '') + '"></div>' +
+      '<div class="flabel">الحجم</div>' +
+      '<div class="field" style="margin:0"><input id="cusMb" inputmode="numeric" value="' + intFmt(state.plan.mb) + '"><span class="u">ميجا</span></div>' +
+      '<button class="opt" data-act="custom-save" style="margin-top:14px">استخدم الباقة دي</button>' +
+      '<button class="close" data-act="sheet-close">إلغاء</button>' +
+      '</div></div>';
+  }
+
   function screenPerms() {
-    var html = '';
+    var html = '<div class="permwrap">';
     html += '<div class="perm-intro">' +
       '<span class="logo">' + ic.wifi.replace('currentColor', '#fff') + '</span>' +
       '<h1>قبل ما نبدأ</h1>' +
-      '<p>سو ميجا بيطلب إذنين منك. إذن الاستخدام بيقفل قراءة الاستهلاك، وإذن الـVPN بيقفل الحظر. النسخة دي بتشتغل من غير إذن الـVPN كمان.</p></div>';
+      '<p>سو ميجا محتاج إذنين منك عشان يقدر يقرا استهلاكك ويحظر التطبيقات.</p></div>';
     html += '<div class="perm"><span class="tile">' + ic.bars + '</span><div class="body">' +
       '<div class="head"><h3>الوصول إلى الاستخدام</h3>' +
       '<span class="state ' + (state.perms.usage ? 'ok' : '') + '">' + (state.perms.usage ? 'مسموح ' + ic.check : 'غير مسموح') + '</span></div>' +
@@ -463,9 +704,13 @@
     html += '<div class="perm"><span class="tile">' + ic.lock + '</span><div class="body">' +
       '<div class="head"><h3>إذن الـ VPN</h3>' +
       '<span class="state ' + (state.perms.vpn ? 'ok' : '') + '">' + (state.perms.vpn ? 'مسموح ' + ic.check : 'غير مسموح') + '</span></div>' +
-      '<p>بيخلّي سو ميجا يوقف بيانات التطبيقات اللي تحظرها. الإذن ده بيشتغل محليًا على جهازك، ومش شرط لقياس السرعة.</p></div></div>';
-    html += '<button class="btn" data-act="allow-vpn">السماح بالـVPN</button>';
-    html += '<div class="note">في المتصفح مفيش صلاحيات جهاز: الشاشة دي واجهة بس، والزر بيقلّد الحالة للعرض.</div>';
+      '<p>بيخلّي سو ميجا يقيس السرعة ويوقف بيانات التطبيقات اللي تحظرها. الإذن ده بيشتغل محليًا على جهازك.</p></div></div>';
+    /* إضافة ويب مقصودة: مفيش صلاحيات جهاز في المتصفح. مكانها الفراغ اللي في التصميم. */
+    html += '<div class="note perm-note">في المتصفح مفيش صلاحيات جهاز، والزر بيقلّد الحالة للعرض بس.</div>';
+    html += '<div class="perm-foot">' +
+      '<button class="btn" data-act="allow-vpn">السماح بالـVPN</button>' +
+      '<div class="perm-hint">مش هنقدر نكمل غير لما الإذنين يتفعّلوا</div></div>';
+    html += '</div>';
     return html;
   }
 
@@ -479,7 +724,8 @@
 
     html += '<div class="sec"><h2>التفضيلات</h2></div>';
     html += '<button class="srow"><span class="tile">' + ic.globe + '</span><span class="t">اللغة</span><span class="v">العربية</span><span class="ch">' + ic.chevL + '</span></button>';
-    html += '<button class="srow"><span class="tile">' + ic.sun + '</span><span class="t">المظهر</span><span class="v">فاتح</span><span class="ch">' + ic.chevL + '</span></button>';
+    html += '<button class="srow"><span class="tile">' + ic.moon + '</span><span class="t">المظهر</span><span class="v">فاتح</span><span class="ch">' + ic.chevL + '</span></button>';
+    html += '<button class="srow" data-act="nav" data-route="speed"><span class="tile">' + ic.speed + '</span><span class="t">اختبار السرعة</span><span class="ch">' + ic.chevL + '</span></button>';
 
     html += '<div class="sec"><h2>الأذونات</h2></div>';
     html += '<button class="srow" data-act="nav" data-route="perms"><span class="tile">' + ic.lock + '</span><span class="t">أذونات التطبيق</span><span class="v">' +
@@ -490,31 +736,44 @@
       (update.state === 'update-available' ? 'متاح <span dir="ltr">' + LATEST_VERSION + '</span>' : (update.state === 'up-to-date' ? 'آخر نسخة' : 'مش معروف')) + '</span><span class="ch">' + ic.chevL + '</span></button>';
 
     html += '<div class="sec"><h2>عن التطبيق</h2></div>';
-    html += '<button class="srow"><span class="tile">' + ic.info + '</span><span class="t">النسخة</span><span class="v" dir="ltr">' + APP_VERSION + '</span></button>';
+    html += '<button class="srow" style="margin-bottom:0"><span class="tile">' + ic.info + '</span><span class="t">النسخة</span><span class="v" dir="ltr">' + APP_VERSION + '</span></button>';
 
-    html += '<div class="foot"><span class="logo">' + ic.wifi.replace('currentColor', '#fff') + '</span>من تطوير شركة سولي تكنولوجي</div>';
+    html += '<div class="foot" style="margin-top:7px"><span class="logo">' + ic.wifi.replace('currentColor', '#fff') + '</span>من تطوير شركة سولي تكنولوجي</div>';
     return html;
   }
 
   /* ---------- الشيت (اختيار وضع الحظر) ---------- */
-  /* اختيار التطبيق اللي عليه الحد. كان زر بسهم من غير أي فعل، فبقى بيفتح الشيت ده. */
-  function limitAppSheet() {
-    var cur = state.limits.appId;
-    var html = '<div class="sheet-backdrop" data-act="sheet-close"><div class="sheet">' +
-      '<h3>اختار التطبيق</h3>' +
-      '<p class="hint">الحد بيتطبق على تطبيق واحد في النسخة دي. الحد الحالي ' + state.limits.gb + ' جيجا.</p>' +
-      APPS.map(function (a) {
-        return '<button class="opt" data-act="limit-app" data-id="' + a.id + '" aria-pressed="' + (cur === a.id) + '">' +
-          '<span class="tile" style="width:26px;height:26px;border-radius:9px;display:inline-grid;place-items:center;vertical-align:middle;margin-inline-end:8px">' + appIcon(a.id) + '</span>' +
-          a.name + ' · ' + gb(a.gb) + ' جيجا</button>';
-      }).join('') +
+  function rangeSheet() {
+    var presets = [['hour', 'آخر ساعة'], ['day', 'اليوم'], ['yesterday', 'أمس'], ['week', 'آخر أسبوع'], ['month', 'الشهر كامل'], ['custom', 'مخصص']];
+    var days = '';
+    for (var d = 1; d <= MONTH.length; d++) {
+      days += '<button data-act="range-day" data-v="' + d + '" aria-pressed="' + (state.range === 'custom' && state.customDay === d) + '">' + d + '</button>';
+    }
+    return '<div class="sheet-backdrop" data-act="sheet-close"><div class="sheet">' +
+      '<h3>المدى الزمني</h3>' +
+      '<p class="hint">مدى جاهز، أو يوم من ديسمبر. العداد والمتر وصفوف التطبيقات بيتبعوا الاختيار؛ الرسم اليومي بيفضل الشهر كله زي ما هو.</p>' +
+      '<p class="hint">اللي عليه علامة "تقديري" مش مقروء: آخر ساعة = استهلاك اليوم ÷ 24 (مفيش بيانات بالساعة)، والواي فاي 18% من الموبايل (مفيش رقم ليه في التصميم ولا في البيانات).</p>' +
+      '<div class="presets">' + presets.map(function (p2) {
+        return '<button data-act="range-preset" data-v="' + p2[0] + '" aria-pressed="' + (state.range === p2[0]) + '">' + p2[1] + '</button>';
+      }).join('') + '</div>' +
+      '<p class="hint">أو اختار يوم من ديسمبر</p><div class="rangecal">' + days + '</div>' +
       '<button class="close" data-act="sheet-close">إلغاء</button>' +
       '</div></div>';
-    return html;
+  }
+
+  function updateSheet() {
+    return '<div class="sheet-backdrop" data-act="sheet-close"><div class="sheet">' +
+      '<h3>فيه نسخة أحدث ' + LATEST_VERSION + '</h3>' +
+      '<p class="hint">النسخة اللي عندك ' + APP_VERSION + '. التنزيل جوه التطبيق خطوة أندرويد بس: الويب بيعرض الإشعار وبس، ومفيش تنزيل من المتصفح.</p>' +
+      '<button class="opt" data-act="dismiss-update">لاحقًا</button>' +
+      '<button class="close" data-act="sheet-close">إلغاء</button>' +
+      '</div></div>';
   }
 
   function sheet(id) {
-    if (id === '__limit-app') return limitAppSheet();
+    if (id === 'range') return rangeSheet();
+    if (id === 'update') return updateSheet();
+    if (id === 'custom') return customSheet();
     var a = appOf(id);
     var mode = state.modes[id] || 'allowed';
     var opts = [['always', 'محظور دائمًا'], ['background', 'محظور في الخلفية'], ['allowed', 'مسموح أثناء الاستخدام']];
@@ -533,7 +792,7 @@
   function route() {
     var h = (location.hash || '#usage').replace('#', '');
     var parts = h.split('/');
-    return { name: parts[0], param: parts[1] };
+    return { name: parts[0], param: parts[1], param2: parts[2] };
   }
 
   /* ---------- حالات التحميل والخطأ ----------
@@ -581,42 +840,45 @@
     if (r.name === 'speed') return screenSpeed();
     if (r.name === 'block') return screenBlock();
     if (r.name === 'limits') return screenLimits();
-    if (r.name === 'plans') return screenPlans();
+    if (r.name === 'plans') return screenPlans(r);
     if (r.name === 'perms') return screenPerms();
     if (r.name === 'settings') return screenSettings();
     return screenUsage();
   }
 
-  /* التركيز بعد إعادة الرسم: innerHTML بتبلّي التركيز على BODY، فبنحتفظ بمكان العنصر
-     اللي اتفاعل معاه من الكيبورد ونرجّعه بعد الرسم (أو زر الرجوع لو الشاشة اتغيّرت). */
-  var pendingFocus = '';
-  function focusKey(el) {
-    if (!el || !el.dataset) return '';
-    return [el.dataset.act || '', el.dataset.id || el.dataset.route || el.dataset.v || ''].join('|');
+  /* شريط التحديث: بياخد مكان شريط المحاكاة في نفس الارتفاع بالظبط (22px)،
+     فمفيش أي تكلفة على تخطيط الشاشات. الضغط عليه بيفتح شيت التحديث،
+     والشارة على تاب الإعدادات بتفضل الإشارة الدائمة. "لاحقًا" بيرجّع شريط المحاكاة. */
+  function paintNote() {
+    var n = document.getElementById('note');
+    if (!n) return;
+    var avail = update.state === 'update-available' && !state.updateDismissed;
+    n.classList.toggle('upd', avail);
+    if (avail) {
+      n.setAttribute('data-act', 'open-update');
+      n.setAttribute('role', 'button');
+      n.setAttribute('tabindex', '0');
+      n.innerHTML = 'فيه نسخة أحدث ' + LATEST_VERSION + ' · اضغط للتحديث' + ic.chevL;
+    } else {
+      n.removeAttribute('data-act');
+      n.removeAttribute('role');
+      n.removeAttribute('tabindex');
+      n.textContent = 'نسخة ويب · البيانات كلها محاكاة';
+    }
   }
 
   function render() {
     var r = route();
-    var key = r.name + '/' + (r.param || '');
+    var key = r.name + '/' + (r.param || '') + '/' + (r.param2 || '');
     if (view.key !== key) beginLoad(key);
     var screen = document.getElementById('screen');
     var nav = document.getElementById('nav');
     var html = view.phase === 'loading' ? skeleton(r) : (view.phase === 'error' ? errorState() : screenFor(r));
     if (state.sheet && view.phase === 'ready') html += sheet(state.sheet);
     screen.innerHTML = html;
-    if (pendingFocus && view.phase === 'ready') {
-      var again = Array.prototype.slice.call(screen.querySelectorAll('[data-act]')).filter(function (el) {
-        return focusKey(el) === pendingFocus;
-      })[0];
-      if (again) again.focus();
-      else {
-        // العنصر نفسه مش موجود في الشاشة الجديدة (فتح تطبيق مثلاً)، فالمكان المنطقي هو زر الرجوع.
-        var bk = screen.querySelector('.back');
-        if (bk) bk.focus();
-      }
-      pendingFocus = '';
-    }
+    screen.classList.toggle('home', r.name === 'usage');
     nav.innerHTML = navBar(r.name);
+    paintNote();
     screen.scrollTop = 0;
     var slider = document.getElementById('limitSlider');
     if (slider) paintSlider(slider);
@@ -638,6 +900,15 @@
     var act = el.dataset.act;
 
     if (act === 'nav') { go(el.dataset.route); return; }
+    if (act === 'range-sheet') { state.sheet = 'range'; render(); return; }
+    if (act === 'range-preset') {
+      state.range = el.dataset.v;
+      state.customDay = state.range === 'custom' ? TODAY : null;
+      state.sheet = state.range === 'custom' ? 'range' : null;
+      save(); render(); return;
+    }
+    if (act === 'range-day') { state.range = 'custom'; state.customDay = Number(el.dataset.v); state.sheet = null; save(); render(); return; }
+    if (act === 'net') { state.net = el.dataset.v; save(); render(); return; }
     if (act === 'retry') { demoCleared = true; beginLoad(view.key); render(); return; }
     if (act === 'back') { if (history.length > 1) history.back(); else go('usage'); return; }
     if (act === 'range') { state.range = el.dataset.v; save(); render(); return; }
@@ -661,18 +932,40 @@
     if (act === 'limit-slider') return;
     if (act === 'threshold') { state.limits.threshold = Number(el.dataset.v); save(); render(); return; }
     if (act === 'save-limit') { savedFlash = true; render(); setTimeout(function () { savedFlash = false; render(); }, 2500); return; }
-    if (act === 'limit-app-open') { state.sheet = '__limit-app'; render(); return; }
-    if (act === 'limit-app') { state.limits.appId = el.dataset.id; state.sheet = null; save(); render(); return; }
+    if (act === 'limit-app') {
+      // اختيار التطبيق لسه مش في التصميم كشيت؛ الصف بيفتح شيت الأوضاع في شاشة الحظر بس.
+      return;
+    }
 
-    if (act === 'op') { state.plan.operatorId = el.dataset.id; state.confirmed = false; save(); render(); return; }
+    /* الباقات: شركة ← عائلة ← باقات، والمسار في الهاش عشان الرجوع يشتغل. */
+    if (act === 'plan-op') {
+      state.plan.operatorId = el.dataset.id; state.confirmed = false; save();
+      location.hash = '#plans/' + el.dataset.id; return;
+    }
+    if (act === 'plan-fam') { location.hash = '#plans/' + el.dataset.op + '/' + el.dataset.fam; return; }
+    if (act === 'plan-up') { location.hash = '#' + el.dataset.to; return; }
     if (act === 'pkg') {
-      state.plan.mb = Number(el.dataset.gb) * MB_PER_GB; state.confirmed = false; save(); render(); return;
+      var pk = allPkgs().filter(function (x) { return x.id === el.dataset.id; })[0];
+      if (!pk || pkgMb(pk) == null) return;      // مفيش رقم ميجا في الكتالوج = مش باقة جيجا
+      state.plan.mb = pkgMb(pk); state.plan.pkgId = pk.id; state.plan.customName = null;
+      state.confirmed = false; save(); render(); return;
+    }
+    if (act === 'custom') { state.sheet = 'custom'; render(); return; }
+    if (act === 'custom-save') {
+      var nameEl = document.getElementById('cusName');
+      var mbEl = document.getElementById('cusMb');
+      var typed = mbEl ? mbEl.value.replace(/[^\d]/g, '') : '';
+      var mb = typed ? parseInt(typed, 10) : state.plan.mb;
+      state.plan.mb = mb;
+      state.plan.pkgId = 'custom';
+      state.plan.customName = nameEl && nameEl.value.trim() ? nameEl.value.trim().slice(0, 40) : null;
+      state.confirmed = false; state.sheet = null; save(); render(); return;
     }
     if (act === 'confirm-plan') { state.confirmed = true; save(); render(); return; }
 
     if (act === 'allow-vpn') { state.perms.vpn = !state.perms.vpn; save(); render(); return; }
     if (act === 'pro') { state.proOpen = true; render(); return; }
-    if (act === 'open-update') { state.updateOpen = true; showUpdateNote(); return; }
+    if (act === 'open-update') { state.sheet = 'update'; render(); return; }
     if (act === 'dismiss-update') { state.updateDismissed = true; save(); render(); return; }
     if (act === 'speed-run') { showUpdateNote('العداد محاكاة. القياس الحقيقي محتاج سيرفر اختبار (سؤال 7).'); return; }
   });
@@ -683,16 +976,13 @@
       state.limits.gb = Number(el.value);
       paintSlider(el);
       var used = (appOf(state.limits.appId) || APPS[2]).gb;
-      var lim = state.limits.gb;
-      var pct = lim > 0 ? Math.round((used / lim) * 100) : 0;   // صفر حد = صفر نسبة، مش Infinity
+      var pct = Math.round((used / state.limits.gb) * 100);
       var card = el.closest('.screen').querySelector('.used');
       if (card) {
-        card.querySelector('.pct').textContent = pct + '% مستخدم';
+        card.querySelector('.pct').textContent = pct + '%';
         card.querySelector('.track i').style.width = Math.min(100, pct) + '%';
-        card.querySelector('.foot .now').textContent = gb(used) + ' من ' + lim + ' جيجا';
-        card.querySelector('.foot .left').textContent = lim > 0
-          ? 'متبقي ' + gb(Math.max(0, lim - used)) + ' جيجا'
-          : 'مفيش حد متحدد';
+        card.querySelector('.foot .now').textContent = gb(used) + ' من ' + state.limits.gb + ' جيجا';
+        card.querySelector('.foot .left').textContent = 'متبقي ' + gb(Math.max(0, state.limits.gb - used)) + ' جيجا';
       }
       var heroNum = el.closest('.screen').querySelector('.hero .num');
       if (heroNum) heroNum.textContent = state.limits.gb;
@@ -702,10 +992,12 @@
     if (el.dataset && el.dataset.act === 'mb') {
       var digits = el.value.replace(/[^\d]/g, '');
       state.plan.mb = digits ? parseInt(digits, 10) : 0;
+      /* الرقم اللي بيكتبه بإيده مش الباقة اللي اختارها من الكتالوج. */
+      state.plan.pkgId = null; state.plan.customName = null;
       state.confirmed = false;
       save();
       var cap = el.closest('.screen').querySelector('.caption');
-      if (cap) cap.textContent = intFmt(state.plan.mb) + ' ميجا = ' + gb(state.plan.mb / MB_PER_GB) + ' جيجا · تقدر تغيّر الرقم';
+      if (cap) cap.textContent = intFmt(state.plan.mb) + ' ميجا = ' + gb(state.plan.mb / 1000) + ' جيجا · تقدر تغيّر الرقم';
     }
   });
 
@@ -734,7 +1026,6 @@
     var el = e.target.closest('[data-act]');
     if (!el || el.tagName === 'BUTTON' || el.tagName === 'INPUT') return;
     e.preventDefault();
-    pendingFocus = focusKey(el);
     el.click();
   });
 
