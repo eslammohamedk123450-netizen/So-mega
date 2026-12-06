@@ -124,16 +124,14 @@ operators = [{"id": m.group(1), "name": strings.get(m.group(2), ""), "labelKey":
                                   read(JAVA / "data/PlanSettings.kt"))]
 
 # ---- speed test ----------------------------------------------------------
-# The screen measures for real, in the browser as on the phone, so the web needs the endpoint
-# and the bounds the app uses. They are read out of core/SpeedTest.kt rather than retyped:
-# the host, the two URLs, the sample count, the byte counts and every timeout.
+# The screen measures for real, in the browser as on the phone, so the web needs the endpoint,
+# the two payload modes and the stopping rule the app uses. All of it is read out of the app's
+# own sources rather than retyped: the host, the two URLs and every timeout from core/SpeedTest.kt,
+# the two ceilings from its Mode enum, and the warm-up, window and convergence numbers from
+# core/SpeedMeter.kt, which is the rule itself.
 speed_src = read(JAVA / "core/SpeedTest.kt")
+meter_src = read(JAVA / "core/SpeedMeter.kt")
 
-def kint(name):
-    m = re.search(name + r" = ([\d_]+)L?", speed_src)
-    if not m:
-        raise SystemExit("gen-shared: SpeedTest.kt has no " + name)
-    return int(m.group(1).replace("_", ""))
 
 def kstr(name):
     m = re.search(name + r' = "([^"]+)"', speed_src)
@@ -141,14 +139,59 @@ def kstr(name):
         raise SystemExit("gen-shared: SpeedTest.kt has no " + name)
     return m.group(1)
 
+
+def kint(name, src):
+    m = re.search(name + r" = ([\d_]+)L?", src)
+    if not m:
+        raise SystemExit("gen-shared: no " + name)
+    return int(m.group(1).replace("_", ""))
+
+
+def one(pattern, src, cast=int):
+    m = re.search(pattern, src)
+    if not m:
+        raise SystemExit("gen-shared: not found in the app source: " + pattern)
+    return cast(m.group(1))
+
+
+# The two modes, straight from `enum class Mode(...)`: FULL for an unmetered link, LIGHT for
+# cellular or anything the platform calls metered.
+modes = {}
+for m in re.finditer(r"(FULL|LIGHT)\((\d+), (\d+), ([\d_]+), ([\d_]+)\)", speed_src):
+    modes[m.group(1).lower()] = {
+        "pings": int(m.group(2)),
+        "minPings": int(m.group(3)),
+        "downBytes": int(m.group(4).replace("_", "")),
+        "upBytes": int(m.group(5).replace("_", "")),
+    }
+if set(modes) != {"full", "light"}:
+    raise SystemExit("gen-shared: SpeedTest.Mode did not parse into FULL and LIGHT")
+
+# The stopping rule from SpeedMeter.kt: how much is thrown away as warm-up, how often a window
+# closes, and the four conditions that let it stop early.
+meter = {
+    "warmupDivisor": one(r"warmupBytes = ceilingBytes / (\d+)", meter_src),
+    "windowDivisor": one(r"windowBytes = \(ceilingBytes / (\d+)\)", meter_src),
+    "minMeasuredPercent": one(r"minMeasuredBytes = ceilingBytes \* (\d+) / 100", meter_src),
+    "minWindows": one(r"windows < (\d+)", meter_src),
+    "minEstimates": one(r"estimates\.size < (\d+)", meter_src),
+    "settleTolerance": one(r"\(hi - lo\) / hi <= ([\d.]+)", meter_src, float),
+    "warmupMs": kint("WARMUP_MS", meter_src),
+    "windowMs": kint("WINDOW_MS", meter_src),
+    "minMeasuredMs": kint("MIN_MEASURED_MS", meter_src),
+    "budgetMs": kint("BUDGET_MS", meter_src),
+}
+
 # The arch is drawn from the numbers in SpeedTestScreen.kt's Gauge, not from a copy of them.
 screen_src = read(JAVA / "ui/speedtest/SpeedTestScreen.kt")
+
 
 def sone(pattern, cast=float):
     m = re.search(pattern, screen_src)
     if not m:
         raise SystemExit("gen-shared: SpeedTestScreen.kt has no " + pattern)
     return cast(m.group(1))
+
 
 gauge = {
     "boxHeightDp": sone(r"fillMaxWidth\(\)\.height\((\d+)\.dp\)", int),
@@ -170,15 +213,11 @@ speed = {
     "downloadUrl": kstr("DOWNLOAD_URL"),
     "uploadUrl": kstr("UPLOAD_URL"),
     "agent": kstr("AGENT"),
-    "pingSamples": kint("PING_SAMPLES"),
-    "pingMinSamples": kint("PING_MIN_SAMPLES"),
-    "downloadBytes": kint("DOWNLOAD_BYTES"),
-    "uploadBytes": kint("UPLOAD_BYTES"),
-    "downloadBudgetMs": kint("DOWNLOAD_BUDGET_MS"),
-    "uploadBudgetMs": kint("UPLOAD_BUDGET_MS"),
-    "connectTimeoutMs": kint("CONNECT_TIMEOUT_MS"),
-    "readTimeoutMs": kint("READ_TIMEOUT_MS"),
-    "chunk": 16 * 1024,
+    "modes": modes,
+    "meter": meter,
+    "connectTimeoutMs": kint("CONNECT_TIMEOUT_MS", speed_src),
+    "readTimeoutMs": kint("READ_TIMEOUT_MS", speed_src),
+    "chunk": one(r"CHUNK = (\d+) \* (\d+)", speed_src) * one(r"CHUNK = \d+ \* (\d+)", speed_src),
     "gauge": gauge,
     "headerCells": header_cells,
 }
@@ -272,7 +311,9 @@ print("wrote", css_out, len(css), "bytes")
 out = HERE / "data/shared.js"
 out.write_text("window.SO_MEGA = " + json.dumps(shared, ensure_ascii=False, indent=1) + ";\n", encoding="utf-8")
 print("wrote", out, len(out.read_text(encoding="utf-8")), "bytes")
-print("speed", speed["host"], speed["pingSamples"], "samples | version", version["name"],
+print("speed", speed["host"], "full", speed["modes"]["full"]["downBytes"], "/", speed["modes"]["full"]["upBytes"],
+      "| light", speed["modes"]["light"]["downBytes"], "/", speed["modes"]["light"]["upBytes"],
+      "| version", version["name"],
       "(" + str(version["code"]) + ") | cells", len(header_cells))
 print("colors", len(colors), "| strings", len(strings), "| en", len(strings_en),
       "| months", len(months), "/", len(months_en), "| apps", len(apps),

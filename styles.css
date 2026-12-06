@@ -257,6 +257,7 @@ html[dir="ltr"] .axis span{transform:translateX(-50%)}
 .btn svg{width:19px; height:19px}
 .btn:disabled{background:var(--seg); color:var(--muted); opacity:1; cursor:default}
 .btn.secondary{background:var(--card); color:var(--navy); border:1px solid var(--line)}
+.linkbtn{display:block; width:100%; background:none; border:0; padding:12px 0 0; font-family:inherit; font-size:13px; font-weight:700; color:var(--blue); cursor:pointer; text-align:center}
 
 /* ٤.١١ السلايدر */
 .slider-wrap{margin:18px 18px 0}

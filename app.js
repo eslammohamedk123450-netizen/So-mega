@@ -135,7 +135,9 @@
   var OPERATORS = OP_SRC;
   /* الحرف الأول من اسم الشركة زي ما الكتالوج بيكتبه: WE بتاخد W، مش و. */
   function opLetter(name) { return String(name || '').charAt(0); }
-  var OP_ORDER = ['vodafone_eg', 'etisalat_eg', 'orange_eg', 'we_eg'];   // ترتيب التصميم
+  /* نفس ترتيب التطبيق: operatorChoices بيمشي على الكتالوج، والكتالوج فودافون، أورنج،
+     اتصالات، وي. الترتيب الثابت القديم كان بيحط اتصالات تانية. */
+  var OP_ORDER = ['vodafone_eg', 'orange_eg', 'etisalat_eg', 'we_eg'];
 
   /* ---------- الحالة ---------- */
   var KEY = 'somega.web.v4';
@@ -457,6 +459,22 @@
       SH.count_apps || '%1$s تطبيقات', SH.count_apps_many || '%1$s تطبيق');
   }
 
+  /* UsageScreen.kt: عنوان «الاستخدام»، وتحته اسم المدى، وبعده كل التطبيقات بعددها،
+     بنفس صف التطبيق بتاع الرئيسية (UsageAppRow). الرئيسية كانت بتعرض خمسة وسطر
+     «اعرض الكل» من غير شاشة وراه؛ دي الشاشة اللي التطبيق بيفتحها. */
+  function screenUsageApps() {
+    var k = MONTH_TOTAL ? (rangeTotal() * netShare()) / MONTH_TOTAL : 0;
+    var maxGb = APPS.length ? APPS[0].gb : 1;
+    var html = topInner(SH.usage_title || 'الاستخدام');
+    html += '<div class="caption" style="margin:2px 18px 6px">' + chipLabel(state.range) + '</div>';
+    html += '<div class="sec tight"><h2>' + (SH.all_apps_title || '') + '</h2>' +
+      '<span class="count">' + appsLabel(APPS.length) + '</span></div>';
+    html += '<div class="homelist">' + APPS.map(function (a) {
+      return appRow(a, maxGb, k);
+    }).join('') + '</div>';
+    return html;
+  }
+
   function screenApp(id) {
     var a = appOf(id) || APPS[2];
     var values = a.id === 'youtube' ? YT : MONTH.map(function (v) { return round1(v * (a.gb / MONTH_TOTAL)); });
@@ -510,12 +528,106 @@
      سطر البيانات وسطر السيرفر، عنوان النتائج، الجدول، والفوتر.
      والقياس حقيقي زي التطبيق، مش محاكاة: نفس نقطة Cloudflare ونفس الحدود، كلها من
      core/SpeedTest.kt عن طريق المولّد. والفشل بيقول سببه من الجمل الأربعة بتاعة التطبيق. */
+  /* ---------- اختبار السرعة ----------
+     SpeedTestScreen.kt من 26f7cba (contract v33): القوس، الخانة اللي جواه، الوحدة، الرفع
+     والبنج، الزر، كارت البيانات قبل أي بايت، سطر الفشل، سطر السقف، عنوان النتائج، الجدول،
+     والفوتر. والقياس حقيقي زي التطبيق: نفس نقطة Cloudflare، ونفس السقفين، ونفس قاعدة
+     التوقف من core/SpeedMeter.kt، وكل الأرقام دي بتيجي من المولّد مش مكتوبة هنا.
+
+     الفرق الوحيد المقصود: التطبيق بيعرف من النظام لو الشبكة محدودة، والمتصفح لأ. فالمتصفح
+     بيعتبر كل وصلة محدودة إلا لو المتصفح قال بوضوح إنها wifi أو ethernet، وبيعرض كارت
+     البيانات قبل أي بايت في كل الحالات، وبيبدأ بالاختبار الصغير. مفيش اختبار كامل بيمشي
+     من غير ضغطة صريحة على الويب. */
   var SP = F.speed || {};
-  var speedState = { phase: null, outcome: null };
+  var speedState = { phase: null, outcome: null, card: false, mode: 'full' };
 
   /* Format.mbps: رقم واحد بعد العلامة، أرقام لاتينية. Format.ms: رقم صحيح. */
   function speedMbps(v) { return (Math.round(v * 10) / 10).toFixed(1); }
   function speedMs(v) { return String(Math.round(v)); }
+
+  /* SpeedTest.linkKind على الويب. type إشارة موجبة بس: wifi أو ethernet يعني «مش موبايل
+     على الأغلب»، وأي حاجة تانية (cellular، unknown، undefined، ولا API خالص في سفاري
+     وفايرفوكس) بتتعامل كمحدودة. */
+  function speedLink() {
+    if (navigator.onLine === false) return 'none';
+    var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    var type = c && c.type;
+    if (type === 'wifi' || type === 'ethernet') return 'unmetered';
+    return 'metered';
+  }
+
+  function speedMode(name) {
+    var modes = SP.modes || {};
+    return modes[name] || modes.light || { pings: 3, minPings: 2, downBytes: 1500000, upBytes: 750000 };
+  }
+
+  /* SpeedMeter.kt بالنص، بالمللي ثانية بدل النانو: نفس التسخين (أول ثانية أو 20% من
+     السقف)، نفس النافذة (كل 250 مللي أو سقف/25)، نفس شرط التوقف (4 نوافذ، 15% من السقف،
+     300 مللي، وآخر ثلاث تقديرات في حدود 5%)، ونفس السقف الزمني 10 ثواني. */
+  function SpeedMeter(ceiling) {
+    var M = SP.meter || {};
+    var warmupBytes = Math.floor(ceiling / (M.warmupDivisor || 5));
+    var windowBytes = Math.max(Math.floor(ceiling / (M.windowDivisor || 25)), 1);
+    var minMeasuredBytes = Math.floor(ceiling * (M.minMeasuredPercent || 15) / 100);
+    var started = false, t0 = 0, total = 0;
+    var warm = false, mStart = 0, base = 0;
+    var winStartT = 0, winStartBytes = 0, windows = 0, estimates = [];
+
+    function estimate(now) {
+      var ms = now - mStart, bytes = total - base;
+      if (ms <= 0 || bytes <= 0) return null;
+      return bytes * 8 / 1000000 / (ms / 1000);
+    }
+    function settled(now) {
+      if (!warm || windows < (M.minWindows || 4) || estimates.length < (M.minEstimates || 3)) return false;
+      if (total - base < minMeasuredBytes) return false;
+      if (now - mStart < (M.minMeasuredMs || 300)) return false;
+      var last = estimates.slice(-3);
+      var hi = Math.max.apply(null, last), lo = Math.min.apply(null, last);
+      return hi > 0 && (hi - lo) / hi <= (M.settleTolerance || 0.05);
+    }
+    function finish(now, stop) {
+      var e = warm ? estimate(now) : null;
+      var mbps = e;
+      if (mbps == null) {
+        var ms = now - t0;
+        if (ms <= 0 || total <= 0) return null;
+        mbps = total * 8 / 1000000 / (ms / 1000);
+      }
+      var s = (e == null && stop === 'CONVERGED') ? 'CEILING' : stop;
+      return { mbps: mbps, bytes: total, stop: s };
+    }
+    return {
+      feed: function (bytes, now) {
+        if (!started) {
+          started = true; t0 = now;
+          total += bytes;
+          return null;
+        }
+        total += bytes;
+        var sinceStart = now - t0;
+        if (!warm) {
+          if (sinceStart >= (M.warmupMs || 1000) || total >= warmupBytes) {
+            warm = true; mStart = now; base = total; winStartT = now; winStartBytes = total;
+          }
+          return total >= ceiling ? finish(now, 'CEILING') : null;
+        }
+        if (now - winStartT >= (M.windowMs || 250) || total - winStartBytes >= windowBytes) {
+          var e = estimate(now);
+          if (e != null) { estimates.push(e); windows++; }
+          winStartT = now; winStartBytes = total;
+          if (settled(now)) return finish(now, 'CONVERGED');
+        }
+        if (total >= ceiling) return finish(now, settled(now) ? 'CONVERGED' : 'CEILING');
+        if (sinceStart >= (M.budgetMs || 10000)) return finish(now, 'TIME');
+        return null;
+      },
+      end: function (now) {
+        if (!started) return null;
+        return finish(now, settled(now) ? 'CONVERGED' : 'CEILING');
+      }
+    };
+  }
 
   /* قوس Gauge: من startAngle بزاوية sweepAngle، ونص القطر لمّن القلم (123dp)
      وسمك القلم 13dp. المسار بيتحسب من أرقام المولّد، مش مكتوب بإيد. */
@@ -534,6 +646,7 @@
 
   function screenSpeed() {
     var g = SP.gauge || {};
+    var link = speedLink();
     var phaseText = speedState.phase ? (SH['speed_phase_' + speedState.phase] || '') : '';
     var done = speedState.outcome && speedState.outcome.ok ? speedState.outcome : null;
     var failed = speedState.outcome && !speedState.outcome.ok ? speedState.outcome : null;
@@ -560,16 +673,46 @@
       '<span class="ping"><span class="lab">' + (SH.speed_stat_ping || '') + '</span><b>' +
       (SH.speed_ping_value || '%1$s').replace('%1$s', done ? speedMs(done.ping) : dash) + '</b></span></div>';
 
-    html += '<button class="btn speedbtn" data-act="speed-run"' + (speedState.phase ? ' disabled' : '') + '>' +
+    /* الكارت مفتوح = الزر معطّل: مفيش زرارين أساسيين على شاشة واحدة. الكارت بيظهر بعد
+       الضغطة وقبل أي بايت، وبيشيل الضغط عن الزر لحد ما يتقفل. */
+    var busy = speedState.phase || speedState.card;
+    html += '<button class="btn speedbtn" data-act="speed-run"' + (busy ? ' disabled' : '') + '>' +
       ic.bolt + (phaseText || (SH.speed_start || '')) + '</button>';
+
+    /* كارت البيانات: بيظهر قبل أي بايت على كل وصلة، ومفيش اختبار كامل بيمشي من غيره.
+       على wifi المتصفح بقدّم الاختبار الكامل جواه، وعلى أي حاجة تانية الصغير هو الافتراضي. */
+    if (speedState.card && !speedState.phase) {
+      var unmetered = link === 'unmetered';
+      var cost = unmetered ? (SH.speed_data_cost || '') : (SH.speed_data_cost_mobile || '');
+      var primary = unmetered
+        ? '<button class="btn" data-act="speed-full" style="margin:12px 0 0;width:100%">' + (SH.speed_run_full_anyway || '') + '</button>'
+        : '<button class="btn" data-act="speed-small" style="margin:12px 0 0;width:100%">' + (SH.speed_run_small || '') + '</button>';
+      var secondary = unmetered
+        ? '<button class="linkbtn" data-act="speed-small">' + (SH.speed_run_small || '') + '</button>'
+        : '<button class="linkbtn" data-act="speed-full">' + (SH.speed_run_full_anyway || '') + '</button>';
+      html += '<div class="card" style="margin:10px 18px 0;padding:14px">' +
+        '<div style="font-size:13px;line-height:20px;color:var(--navy)">' + cost + '</div>' +
+        primary + secondary +
+        '<button class="linkbtn" data-act="speed-cancel">' + (SH.speed_cancel || '') + '</button>' +
+        '</div>';
+    }
 
     /* اختبار مكملش: الكارت بيقول السبب، ومفيش رقم بيتعرض ما اتقاسش. */
     if (failed) {
       html += '<div class="card failbox">' + (SH[failed.reason] || '') + '</div>';
     }
 
-    /* اللي الاختبار بياخده من النت، ومين التطبيق بيكلمه، قبل الضغط مش بعده. */
-    html += '<div class="caption" style="margin:10px 18px 0">' + (SH.speed_data_cost || '') + '</div>';
+    /* سقف اتوصل له والرقم لسه بيطلع: الرقم أرضية، والشاشة بتقول كده. */
+    if (done && (done.downloadCapped || done.uploadCapped)) {
+      html += '<div class="caption" style="margin:10px 18px 0">' + (SH.speed_capped_note || '') + '</div>';
+    }
+
+    /* اللي الاختبار بياخده من النت، ومين التطبيق بيكلمه، قبل الضغط مش بعده.
+       الكارت المفتوح بيقول نفس الكلام، فالسطر مش بيتكرر تحته. */
+    if (!speedState.card) {
+      html += '<div class="caption" style="margin:10px 18px 0">' +
+        (link === 'unmetered' ? (SH.speed_data_cost || '') : (SH.speed_data_cost_mobile || '')) + '</div>';
+    }
     html += '<div class="caption" style="margin:4px 18px 0">' + (SH.speed_source_note || '') + '</div>';
 
     html += '<div class="sec"><h2>' + (SH.speed_results_title || '') + '</h2>' +
@@ -589,25 +732,27 @@
   }
 
   /* ---------- القياس ----------
-     نفس ترتيب SpeedTest.kt: بنج (ميديان خمس قراءات، وثلاثة على الأقل)، تنزيل، رفع.
-     كل مرحلة ليها حد: 8 ثواني للاتصال، 10 للنقل، و10 لقراءة رد. */
+     نفس ترتيب SpeedTest.kt: بنج (ميديان عدد القراءات، والحد الأدنى منها)، تنزيل، رفع.
+     كل مرحلة ليها حد زمني، والسقف بيتفرض في الكود اللي بيجيب البايتات نفسه. */
   function speedGuard(ms) {
     var ctrl = new AbortController();
     var id = setTimeout(function () { ctrl.abort(); }, ms);
     return { signal: ctrl.signal, done: function () { clearTimeout(id); } };
   }
   function speedRefused() { var e = new Error('refused'); e.speedReason = 'speed_fail_refused'; return e; }
+  function speedChanged() { var e = new Error('changed'); e.speedReason = 'speed_fail_network_changed'; return e; }
   function speedReason(err) {
     if (err && err.speedReason) return err.speedReason;
     if (navigator.onLine === false) return 'speed_fail_offline';
     if (err && err.name === 'AbortError') return 'speed_fail_timeout';
+    if (err instanceof TypeError) return 'speed_fail_offline';
     return 'speed_fail_unknown';
   }
 
-  function speedPing() {
+  function speedPing(mode) {
     var samples = [], last = null, i = 0;
     function one() {
-      if (i >= SP.pingSamples) return Promise.resolve();
+      if (i >= mode.pings) return Promise.resolve();
       i++;
       var guard = speedGuard(SP.readTimeoutMs);
       var t0 = performance.now();
@@ -618,72 +763,109 @@
         .then(function () { guard.done(); return one(); });
     }
     return one().then(function () {
-      if (samples.length < SP.pingMinSamples) throw last || speedRefused();
+      if (samples.length < mode.minPings) throw last || speedRefused();
       samples.sort(function (a, b) { return a - b; });
       return Math.round(samples[Math.floor(samples.length / 2)]);
     });
   }
 
-  function speedDownload() {
-    var guard = speedGuard(SP.connectTimeoutMs);
-    var t0 = performance.now();
-    return fetch(SP.downloadUrl + SP.downloadBytes, { cache: 'no-store', signal: guard.signal })
+  function speedDownload(mode, held) {
+    var ceiling = mode.downBytes;
+    var guard = speedGuard((SP.meter.budgetMs || 10000) + SP.readTimeoutMs);
+    return fetch(SP.downloadUrl + ceiling, { cache: 'no-store', signal: guard.signal })
       .then(function (res) {
-        guard.done();
         if (!res.ok) throw speedRefused();
+        var meter = SpeedMeter(ceiling);
         var reader = res.body.getReader();
-        var bytes = 0, elapsed = 0;
+        var result = null;
         function pump() {
-          var read = speedGuard(SP.readTimeoutMs);
+          if (held()) {
+            try { reader.cancel(); } catch (e) {}
+            throw speedChanged();
+          }
           return reader.read().then(function (chunk) {
-            read.done();
-            if (chunk.done) return null;
-            bytes += chunk.value.length;
-            elapsed = performance.now() - t0;
-            if (elapsed >= SP.downloadBudgetMs) {
-              try { reader.cancel(); } catch (e) {}
-              return null;
-            }
+            if (chunk.done) { result = meter.end(performance.now()); return; }
+            result = meter.feed(chunk.value.byteLength, performance.now());
+            if (result) { try { reader.cancel(); } catch (e) {} return; }
             return pump();
-          }, function (e) { read.done(); throw e; });
+          });
         }
         return pump().then(function () {
-          if (!bytes) throw speedRefused();
-          return bytes * 8 / 1000000 / (Math.max(elapsed, 1) / 1000);
-        });
+          guard.done();
+          if (!result || !result.bytes) throw speedRefused();
+          return { mbps: result.mbps, capped: result.stop === 'CEILING', bytes: result.bytes };
+        }, function (e) { guard.done(); throw e; });
       });
   }
 
-  function speedUpload() {
-    /* المتصفح مش بيقول مكتوب كام بايت وهو بيرفع، فالميزانية على الطلب كله. */
-    var guard = speedGuard(SP.uploadBudgetMs + SP.readTimeoutMs);
-    var t0 = performance.now();
-    return fetch(SP.uploadUrl, {
-      method: 'POST',
-      body: new Uint8Array(SP.uploadBytes),
-      headers: { 'Content-Type': 'application/octet-stream' },
-      signal: guard.signal
-    }).then(function (res) {
-      guard.done();
-      var elapsed = performance.now() - t0;
-      if (!res.ok) throw speedRefused();
-      return SP.uploadBytes * 8 / 1000000 / (Math.max(elapsed, 1) / 1000);
+  /* الرفع بـ XHR لأن progress هو اللي بيقول مكتوب كام بايت، فنقدر نقيس ونقف بدري
+     ونلغي الطلب. الطلب نفسه بحجم السقف، فالسيرفر مش هياخد أكتر منه. */
+  /* الرفع: المتصفح مبيقولش مكتوب كام بايت على السوكيت، فحدث progress بيوصل دفعة واحدة
+     في الآخر والرقم يطلع غير حقيقي. فالقياس هنا من أول الطلب لآخر رد: البايتات على الزمن
+     الكلي، والجسم نفسه بحجم السقف فالسيرفر مش هياخد أكتر منه. التطبيق بيقيس نوافذ ويقف
+     بدري؛ المتصفح مبيقدرش، وده فرق مقصود ومذكور في تقرير النشر. */
+  function speedUpload(mode, held) {
+    var ceiling = mode.upBytes;
+    return new Promise(function (resolve, reject) {
+      var body = new Uint8Array(ceiling);
+      var xhr = new XMLHttpRequest();
+      var t0 = performance.now();
+      var settled = false;
+      var hard = setTimeout(function () {
+        try { xhr.abort(); } catch (e) {}
+        done(speedRefused());
+      }, (SP.meter.budgetMs || 10000) + SP.readTimeoutMs);
+      function done(err, value) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(hard);
+        if (err) reject(err); else resolve(value);
+      }
+      xhr.open('POST', SP.uploadUrl, true);
+      xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+      xhr.upload.onprogress = function () {
+        if (held()) {
+          try { xhr.abort(); } catch (e) {}
+          done(speedChanged());
+        }
+      };
+      xhr.onload = function () {
+        if (xhr.status < 200 || xhr.status > 299) { done(speedRefused()); return; }
+        var ms = performance.now() - t0;
+        if (ms <= 0) { done(speedRefused()); return; }
+        done(null, { mbps: ceiling * 8 / 1000000 / (ms / 1000), capped: false, bytes: ceiling });
+      };
+      xhr.onerror = function () { done(speedRefused()); };
+      xhr.ontimeout = function () { done(speedRefused()); };
+      xhr.onabort = function () { done(speedRefused()); };
+      xhr.send(body);
     });
   }
 
-  function runSpeedTest() {
+  /* allowFull: المستخدم اختار الاختبار الكامل وهو على وصلة محدودة، فمسموح يكمل.
+     لو اختاره وهو على wifi، الاختبار بيقف لو الوصلة بقت محدودة في النص (زي التطبيق). */
+  function runSpeedTest(modeName, allowFull) {
     if (speedState.phase) return;
+    var mode = speedMode(modeName);
+    speedState.card = false;
     speedState.outcome = null;
+    speedState.mode = modeName;
     function phase(p) { speedState.phase = p; render(true); }
+    function held() { return modeName === 'full' && !allowFull && speedLink() !== 'unmetered'; }
     phase('ping');
-    speedPing().then(function (ping) {
+    speedPing(mode).then(function (ping) {
+      if (held()) throw speedChanged();
       phase('download');
-      return speedDownload().then(function (download) { return { ping: ping, download: download }; });
+      return speedDownload(mode, held).then(function (d) { return { ping: ping, d: d }; });
     }).then(function (a) {
+      if (held()) throw speedChanged();
       phase('upload');
-      return speedUpload().then(function (upload) {
-        return { ok: true, ping: a.ping, download: a.download, upload: upload };
-      });
+      return speedUpload(mode, held).then(function (u) { return { ping: a.ping, d: a.d, u: u }; });
+    }).then(function (r) {
+      return {
+        ok: true, ping: r.ping, download: r.d.mbps, upload: r.u.mbps,
+        downloadCapped: r.d.capped, uploadCapped: r.u.capped
+      };
     }).catch(function (e) {
       return { ok: false, reason: speedReason(e) };
     }).then(function (res) {
@@ -1306,6 +1488,7 @@
   }
 
   function screenFor(r) {
+    if (r.name === 'usage' && r.param === 'apps') return screenUsageApps();
     if (r.name === 'usage') return screenUsage();
     if (r.name === 'app') return screenApp(r.param);
     if (r.name === 'speed') return screenSpeed();
@@ -1354,6 +1537,8 @@
   function render(keepScroll) {
     applyLanguage();
     var r = route();
+    /* كارت البيانات حالة لحظية على شاشة السرعة بس، زي remember في التطبيق. */
+    if (r.name !== 'speed') speedState.card = false;
     var key = r.name + '/' + (r.param || '') + '/' + (r.param2 || '');
     if (view.key !== key) beginLoad(key);
     var screen = document.getElementById('screen');
@@ -1420,11 +1605,13 @@
     if (act === 'retry') { demoCleared = true; beginLoad(view.key); render(); return; }
     if (act === 'back') { if (history.length > 1) history.back(); else go('usage'); return; }
     if (act === 'range') {
-      state.range = el.dataset.v;
-      /* الشريحة السادسة بتفتح تقويم التطبيق، والاختيار بيتم جواه. */
+      /* زي HomeScreen.kt: الشريحة السادسة بتفتح التقويم بس، والمدى بيتغيّر لما يوم يتختار.
+         والإلغاء بيرجّع المدى اللي كان، مش بيسيب الشريحة مضغوطة على مدى مش مختار. */
       if (el.dataset.v === 'custom') { openCalendar(); return; }
+      state.range = el.dataset.v;
       save(); render(); return;
     }
+    if (act === 'all-apps') { go('usage', 'apps'); return; }
     if (act === 'open-app') { go('app', el.dataset.id); return; }
 
     if (act === 'toggle') {
@@ -1495,7 +1682,19 @@
     if (act === 'pro') { state.proOpen = true; render(); return; }
     if (act === 'open-update') { state.sheet = 'update'; render(); return; }
     if (act === 'dismiss-update') { state.updateDismissed = true; save(); render(); return; }
-    if (act === 'speed-run') { runSpeedTest(); return; }
+    if (act === 'speed-run') {
+      /* التطبيق: لو مفيش نت، فشل فورًا من غير كارت. وغير كده الكارت الأول، على كل وصلة. */
+      if (speedLink() === 'none') {
+        speedState.outcome = { ok: false, reason: 'speed_fail_offline' };
+        speedState.card = false;
+        render(true); return;
+      }
+      speedState.card = true;
+      render(true); return;
+    }
+    if (act === 'speed-small') { runSpeedTest('light', false); return; }
+    if (act === 'speed-full') { runSpeedTest('full', speedLink() === 'metered'); return; }
+    if (act === 'speed-cancel') { speedState.card = false; render(true); return; }
   });
 
   if (DARKQ && DARKQ.addEventListener) {
