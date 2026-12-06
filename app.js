@@ -86,6 +86,9 @@
   var MONTH = DAILY.map(function (d) { return d.gb; });
   var TODAY = (typeof F.cycleDay === 'number') ? F.cycleDay : CHART_DAYS;
   var START_DAY = 1;
+  /* اسم الشهر زي Format.monthName: التطبيق بيقراه من تاريخ الجهاز، والفيكستشر
+     بتاعنا شهر ديسمبر. */
+  var MONTH_NAME = 'ديسمبر';
   /* الإجمالي من الفيكستشر نفسه (usedGb)، مش مجموع الأعمدة: التطبيق بيقول 47.2
      وأعمدة الفيكستشر مجموعها 35.6، وده حال التطبيق نفسه. */
   var MONTH_TOTAL = (typeof F.usedGb === 'number') ? F.usedGb
@@ -127,20 +130,6 @@
   /* الحرف الأول من اسم الشركة زي ما الكتالوج بيكتبه: WE بتاخد W، مش و. */
   function opLetter(name) { return String(name || '').charAt(0); }
   var OP_ORDER = ['vodafone_eg', 'etisalat_eg', 'orange_eg', 'we_eg'];   // ترتيب التصميم
-  var PACKAGES = [
-    { gb: 15, desc: 'تصلح للاستخدام خفيف' },
-    { gb: 30, desc: 'الأنسب للاستخدام اليومي' },
-    { gb: 60, desc: 'للمشاهدة والتحميل' },
-    { gb: 120, desc: 'للاستخدام التقيل' }
-  ];
-  var SPEED_ROWS = [
-    { when: 'اليوم 12:40', down: 24.6, up: 5.1, ping: 18 },
-    { when: 'أمس 22:10', down: 19.8, up: 4.6, ping: 24 },
-    { when: '4 ديسمبر 09:05', down: 31.2, up: 6.4, ping: 15 },
-    { when: '2 ديسمبر 18:22', down: 12.4, up: 3.2, ping: 41 },
-    { when: '1 ديسمبر 21:40', down: 27.8, up: 5.9, ping: 21 },
-    { when: '28 نوفمبر 20:10', down: 22.4, up: 4.1, ping: 19 }
-  ];
 
   /* ---------- الحالة ---------- */
   var KEY = 'somega.web.v3';
@@ -250,6 +239,21 @@
   function modeCount(mode) {
     return APPS.filter(function (a) { return state.modes[a.id] === mode; }).length;
   }
+  /* أشكال التطبيق الأربعة لسطر التقسيم تحت العدّاد، لكل وضع على حدة.
+     الأربعة من عند التطبيق بعد ما وصل إن الشكل الواحد كان بيوصل: "1 محظورة دائمًا". */
+  function blockSplitLabel(n, kind) {
+    var always = kind === 'always';
+    var tail = always ? 'دائمًا' : 'في الخلفية';
+    var one = always ? 'تطبيق واحد محظور دائمًا' : 'تطبيق واحد محظور في الخلفية';
+    var two = always ? 'تطبيقين محظورين دائمًا' : 'تطبيقين محظورين في الخلفية';
+    if (n === 1) return one;
+    if (n === 2) return two;
+    if (n >= 3 && n <= 10) {
+      return n + (always ? ' تطبيقات محظورة دائمًا' : ' تطبيقات محظورة في الخلفية');
+    }
+    return n + (always ? ' تطبيق محظور دائمًا' : ' تطبيق محظور في الخلفية');
+  }
+
   function statusText(mode) {
     if (mode === 'always') return { text: 'محظور دائمًا', cls: 'always' };
     if (mode === 'background') return { text: 'محظور في الخلفية', cls: 'background' };
@@ -347,7 +351,8 @@
     var ul = round1(total - dl);
     var plan = planGb();
     var pct = plan > 0 ? Math.min(100, Math.round((total / plan) * 100)) : 0;
-    var pctText = (pct === 0 && rawTotal > 0) ? 'أقل من 1% مستخدم' : pct + '% مستخدم';
+    /* زي التطبيق: نفس السلسلة، مفيش صياغة ويب لما النسبة تطلع صفر. */
+    var pctText = (SH.home_used_percent || '%1$s%% مستخدم').replace('%1$s', pct).replace('%%', '%');
     var left = round1(Math.max(0, plan - total));
     var rest = round1(OTHER_APPS_GB * k);
     var maxGb = APPS_FIX[0].gb;
@@ -391,13 +396,14 @@
       '<div class="axis home">' + axis(CHART_DAYS) + '</div></div>';
 
     html += '<div class="sec tight home"><h2>' + (SH.all_apps_title || 'كل التطبيقات') + '</h2>' +
-      '<span class="count">' + appsLabel(top5Count()) + '</span>' +
-      (APPS_FIX.length > 5 ? '<button class="showall" data-act="all-apps">' + (SH.apps_show_all || 'اعرض الكل') + '</button>' : '') +
+      '<span class="count">' + appsLabel(APPS.length) + '</span>' +
+      (APPS.length > 5 ? '<button class="showall" data-act="all-apps">' + (SH.apps_show_all || 'اعرض الكل') + '</button>' : '') +
       '</div>';
     html += '<div class="homelist">' + APPS_FIX.map(function (a2) { return appRow(a2, maxGb, k); }).join('') + '</div>';
     if (rest > 0) {
-      html += '<div class="restrow" data-act="all-apps"><span class="val">' + gb(rest) + ' جيجا</span>' +
-        '<span class="lab">' + (SH.apps_rest || 'والباقي') + '</span>' +
+      /* الترتيب زي التطبيق: والباقي، وبعده الحجم، وبعده العدد. */
+      html += '<div class="restrow" data-act="all-apps"><span class="lab">' + (SH.apps_rest || 'والباقي') + '</span>' +
+        '<span class="val">' + gb(rest) + ' جيجا</span>' +
         '<span class="cnt">' + appsLabel(APPS_EXTRA.length) + '</span></div>';
     }
     return html;
@@ -412,7 +418,10 @@
     var tpl = (n >= 3 && n <= 10) ? few : many;
     return tpl.indexOf('%1$s') >= 0 ? tpl.replace('%1$s', n) : n + ' ' + tpl;
   }
-  function pkgLabel(n) { return countLabel(n, 'باقة واحدة', 'باقتين', 'باقات', 'باقة'); }
+  function pkgLabel(n) {
+    if (!n) return 'مفيش باقات';
+    return countLabel(n, 'باقة واحدة', 'باقتين', 'باقات', 'باقة');
+  }
   function appsLabel(n) {
     if (!n) return SH.count_none || 'مفيش';
     return countLabel(n, SH.count_one_app || 'تطبيق واحد', SH.count_two_apps || 'تطبيقين',
@@ -422,37 +431,51 @@
   function screenApp(id) {
     var a = appOf(id) || APPS[2];
     var values = a.id === 'youtube' ? YT : MONTH.map(function (v) { return round1(v * (a.gb / MONTH_TOTAL)); });
-    var topDay = values.indexOf(Math.max.apply(null, values)) + START_DAY;
-    var topVal = Math.max.apply(null, values);
+    var topVal = Math.max.apply(null, values.concat([0]));
+    var topDay = values.indexOf(topVal) + START_DAY;
+    var hasData = values.some(function (v) { return v > 0; });
     var mobile = round1(a.gb * MOBILE), wifi = round1(a.gb - mobile);
-    var html = topInner('تطبيق واحد');
+    var html = topInner(SH.app_detail_title || 'تطبيق واحد');
     html += '<div class="app" style="padding:14px 18px 0">' +
       '<span class="tile" style="width:34px;height:34px;border-radius:11px">' + appIcon(a.id) + '</span>' +
       '<span style="font-size:16px;font-weight:800">' + a.name + '</span></div>';
-    html += '<div class="hero small"><div class="label">استهلاك ' + a.name + ' في ديسمبر</div>' +
-      '<div class="row"><span class="num">' + gb(a.gb) + '</span><span class="unit">جيجا</span>' +
-      '<span class="plan">من ' + gb(MONTH_TOTAL) + ' جيجا</span></div></div>';
+    html += '<div class="hero small"><div class="label">' +
+      (SH.app_detail_subtitle || 'استهلاك %1$s في %2$s').replace('%1$s', a.name).replace('%2$s', MONTH_NAME) + '</div>' +
+      '<div class="row"><span class="num">' + gb(a.gb) + '</span><span class="unit">' + unitAr('GB') + '</span>' +
+      '<span class="plan">' + (SH.app_detail_of_total || 'من %1$s %2$s')
+        .replace('%1$s', gb(MONTH_TOTAL)).replace('%2$s', unitAr('GB')) + '</span></div></div>';
 
-    html += '<div class="card pad" style="margin-top:18px"><div class="chart-head"><h3>' + (SH.chart_daily_title || 'الاستهلاك اليومي') + '</h3>' +
+    html += '<div class="card pad" style="margin-top:18px"><div class="chart-head"><h3>' +
+      (SH.chart_daily_title || 'الاستهلاك اليومي') + '</h3>' +
       '<span class="key"><span class="dot amber"></span>' + (SH.chart_today || 'اليوم') + '</span></div>' +
-      '<div class="bars tall">' + bars(values, CHART_DAYS, TODAY) + '</div><div class="axis">' + axis(CHART_DAYS) + '</div></div>';
+      (hasData
+        ? '<div class="bars tall">' + bars(values, CHART_DAYS, TODAY) + '</div><div class="axis">' + axis(CHART_DAYS) + '</div>'
+        : '<div class="adempty">' + (SH.app_detail_empty || 'مفيش بيانات للفترة دي') + '</div>') + '</div>';
 
     html += '<div class="card topday" style="margin-top:14px">' +
       '<span class="tile">' + ic.bars + '</span>' +
-      '<span class="txt">أعلى يوم</span>' +
-      '<span class="meta">' + topDay + ' ديسمبر · ' + gb(topVal) + ' جيجا</span></div>';
+      '<span class="txt">' + (SH.app_detail_top_day || 'أعلى يوم') + '</span>' +
+      '<span class="meta">' + (hasData
+        ? (SH.app_detail_top_day_value || '%1$s · %2$s جيجا').replace('%1$s', topDay + ' ديسمبر')
+            .replace('%2$s', gb(topVal))
+        : (SH.app_detail_no_day || 'لسه مفيش يوم')) + '</span></div>';
 
     html += '<div class="card mw" style="margin-top:14px">' +
-      '<div class="head"><h3>موبايل وواي فاي</h3><span class="cap">من ' + gb(a.gb) + ' جيجا</span></div>' +
-      '<div class="bar"><i class="m" style="width:' + ((mobile / a.gb) * 100).toFixed(1) + '%"></i>' +
-      '<i class="w" style="width:' + ((wifi / a.gb) * 100).toFixed(1) + '%"></i></div>' +
-      '<div class="legend"><span class="item"><span class="dot blue"></span>موبايل <b>' + gb(mobile) + '</b> <span class="u">جيجا</span></span>' +
-      '<span class="item"><span class="dot soft"></span>واي فاي <b>' + gb(wifi) + '</b> <span class="u">جيجا</span></span></div></div>';
+      '<div class="head"><h3>' + (SH.app_detail_split_title || 'موبايل وواي فاي') + '</h3>' +
+      '<span class="cap">' + (SH.app_detail_of_total || 'من %1$s %2$s')
+        .replace('%1$s', gb(a.gb)).replace('%2$s', unitAr('GB')) + '</span></div>' +
+      /* صفر = مسار فاضي، زي SplitBar(hasData = false) في 92f7f3a. */
+      '<div class="bar">' + (a.gb > 0
+        ? '<i class="m" style="width:' + ((mobile / a.gb) * 100).toFixed(1) + '%"></i>' +
+          '<i class="w" style="width:' + ((wifi / a.gb) * 100).toFixed(1) + '%"></i>'
+        : '') + '</div>' +
+      '<div class="legend"><span class="item"><span class="dot blue"></span>' + (SH.net_mobile || 'موبايل') +
+      ' <b>' + gb(mobile) + '</b> <span class="u">' + unitAr('GB') + '</span></span>' +
+      '<span class="item"><span class="dot soft"></span>' + (SH.net_wifi || 'واي فاي') +
+      ' <b>' + gb(wifi) + '</b> <span class="u">' + unitAr('GB') + '</span></span></div></div>';
     return html;
   }
 
-  /* زي SpeedTestScreen: مفيش رقم متخيل. الفتحة بتقول لسه معمولش أي اختبار،
-     والزوج شرطة، والجدول هيدر وصف فاضي، والسطر اللي تحت بيقول ليه. */
   function screenSpeed() {
     var html = topInner(SH.settings_speedtest || 'اختبار السرعة');
     html += '<div class="gauge">' +
@@ -470,11 +493,15 @@
     html += '<div class="note">' + (SH.speed_needs_url || '') + '</div>';
     html += '<div class="sec"><h2>' + (SH.speed_results_title || 'آخر النتائج') + '</h2>' +
       '<span class="count">' + (SH.speed_results_trailing || '') + '</span></div>';
+    /* أربع خانات زي ResultsTable: التاريخ، تنزيل، رفع، البنج. */
     html += '<div class="table"><div class="tr th"><span class="date">' + (SH.speed_col_date || 'التاريخ') +
-      '</span><span class="n">' + (SH.speed_unit_short || 'ميجابت/ث') + '</span>' +
+      '</span><span class="n">' + (SH.split_download || 'تنزيل') + '</span>' +
+      '<span class="n">' + (SH.split_upload || 'رفع') + '</span>' +
       '<span class="n">' + (SH.speed_col_ping || 'البنج') + '</span></div>' +
       '<div class="tr"><span class="date">' + (SH.speed_table_empty || 'مفيش نتائج محفوظة') + '</span>' +
-      '<span class="n">' + (SH.speed_no_value || '—') + '</span><span class="n">' + (SH.speed_no_value || '—') + '</span></div></div>';
+      '<span class="n">' + (SH.speed_no_value || '—') + '</span>' +
+      '<span class="n">' + (SH.speed_no_value || '—') + '</span>' +
+      '<span class="n">' + (SH.speed_no_value || '—') + '</span></div></div>';
     html += '<div class="caption" style="margin:14px 18px 0">' + (SH.speed_footer || '') + '</div>';
     return html;
   }
@@ -488,8 +515,8 @@
     var count = blockCount();
     var always = modeCount('always'), bg = modeCount('background');
     var split = [];
-    if (always > 0) split.push((SH.block_split_always || '%1$s محظورة دائمًا').replace('%1$s', always));
-    if (bg > 0) split.push((SH.block_split_background || '%1$s محظورة في الخلفية').replace('%1$s', bg));
+    if (always > 0) split.push(blockSplitLabel(always, 'always'));
+    if (bg > 0) split.push(blockSplitLabel(bg, 'background'));
     var html = topInner(SH.block_title || 'الحظر');
     html += '<div class="blockintro">' + (SH.block_blocked_section || 'تطبيقات عليها حظر') + '</div>';
     html += '<div class="blockhero"><span class="num">' + count + '</span>' +
@@ -564,27 +591,37 @@
     html += '<div class="slider-wrap" style="margin-top:10px"><input type="range" min="0" max="' + maxGb +
       '" step="1" value="' + limit + '" data-act="limit-slider" id="limitSlider">' +
       '<div class="marks"><span>0</span><span>' + Math.round(maxGb / 2) + '</span><span>' + maxGb + '</span></div></div>';
-    html += '<div class="label" style="margin:12px 18px 0;font-size:12.5px;font-weight:500;color:var(--muted)">تنبيه قبل ما الحد يخلص</div>';
+    html += '<div class="label" style="margin:12px 18px 0;font-size:12.5px;font-weight:500;color:var(--muted)">' +
+      (SH.limits_alert_title || 'تنبيه قبل ما الحد يخلص') + '</div>';
     html += '<div class="seg small">' + [70, 80, 90].map(function (t) {
       return '<button data-act="threshold" data-v="' + t + '" aria-pressed="' + (L.threshold === t) + '">' + t + '%</button>';
     }).join('') + '</div>';
     html += '<div class="card used" style="margin-top:14px">' +
-      '<div class="head"><h3>المستخدم من الحد</h3><span class="pct">' + pct + '% مستخدم</span></div>' +
+      '<div class="head"><h3>' + (SH.limits_used_of_limit || 'المستخدم من الحد') + '</h3>' +
+      '<span class="pct">' + (SH.home_used_percent || '%1$s%% مستخدم').replace('%1$s', pct).replace('%%', '%') + '</span></div>' +
       '<div class="track"><i style="width:' + Math.min(100, pct) + '%"></i></div>' +
       '<div class="foot"><span class="now">' + gb(used) + ' من ' + gbShort(limit) + ' جيجا</span>' +
       '<span class="left">متبقي ' + gb(Math.max(0, limit - used)) + ' جيجا</span></div></div>';
-    html += '<div class="sec tight"><h2>حدود تانية</h2><span class="count">تطبيقات</span></div>';
-    html += '<div class="card" style="margin-bottom:12px">' + ['instagram', 'chrome'].map(function (id) {
-      var a = appOf(id), lim = L.others[id] || 1;
-      var p = lim > 0 ? Math.min(100, Math.round((a.gb / lim) * 100)) : 0;
-      return '<div class="limrow">' +
-        '<span class="tile">' + appIcon(id) + '</span>' +
-        '<div class="body"><div class="line1"><span class="name">' + a.name + '</span>' +
-        '<span class="val">' + gb(a.gb) + ' <span class="u">من ' + lim + ' جيجا</span></span></div>' +
-        '<div class="track"><i style="width:' + p + '%"></i></div></div></div>';
-    }).join('') + '</div>';
-    html += '<button class="btn" data-act="save-limit">حفظ الحد</button>';
-    if (savedFlash) html += '<div class="caption center" style="color:var(--blue-deep);font-weight:700">اتحفظ</div>';
+    var others = Object.keys(L.others || {});
+    html += '<div class="sec tight"><h2>' + (SH.limits_others_title || 'حدود تانية') + '</h2>' +
+      (others.length ? '<span class="count">' + appsLabel(others.length) + '</span>' : '') + '</div>';
+    if (!others.length) {
+      /* التطبيق بيفتح من غير أي حد محفوظ، فالسطر اللي بيقوله هو ده مش صفوف مخترعة. */
+      html += '<div class="caption" style="margin:0 18px 12px">' + (SH.limits_others_empty || '') + '</div>';
+    } else {
+      html += '<div class="card" style="margin-bottom:12px">' + others.map(function (id) {
+        var a = appOf(id), lim = L.others[id] || 1;
+        var p = lim > 0 ? Math.min(100, Math.round((a.gb / lim) * 100)) : 0;
+        return '<div class="limrow">' +
+          '<span class="tile">' + appIcon(id) + '</span>' +
+          '<div class="body"><div class="line1"><span class="name">' + a.name + '</span>' +
+          '<span class="val">' + gb(a.gb) + ' <span class="u">من ' + lim + ' جيجا</span></span></div>' +
+          '<div class="track"><i style="width:' + p + '%"></i></div></div></div>';
+      }).join('') + '</div>';
+    }
+    html += '<button class="btn" data-act="save-limit">' + (SH.limits_save || 'حفظ الحد') + '</button>';
+    if (savedFlash) html += '<div class="caption center" style="color:var(--blue-deep);font-weight:700">' +
+      (SH.limits_saved_flash || '') + '</div>';
     return html;
   }
 
@@ -597,21 +634,21 @@
      فالعائلة موجودة عن قصد ومفيش تحتها حاجة. */
   var FAMILIES = {
     vodafone_eg: [
-      { id: 'card', kind: null, name: 'كارت فكة', desc: 'كارت شحن بكود، مفيش حجم ولا مدة' },
-      { id: 'mixed_flex', kind: 'mixed_flex', name: 'باقات فليكس', desc: 'نت ودقايق ورسايل بوحدات الشركة' },
-      { id: 'app_specific', kind: 'app_specific', name: 'ميجات', desc: 'ميجات لتطبيق واحد' }
+      { id: 'card', kind: null, name: 'كارت فكة' },
+      { id: 'mixed_flex', kind: 'mixed_flex', name: 'باقات فليكس' },
+      { id: 'app_specific', kind: 'app_specific', name: 'ميجات' }
     ],
     etisalat_eg: [
-      { id: 'card', kind: null, name: 'كارت فكة', desc: 'كارت شحن بكود، مفيش حجم ولا مدة' },
-      { id: 'mixed_flex', kind: 'mixed_flex', name: 'باقات فليكس', desc: 'نت ودقايق ورسايل بوحدات الشركة' }
+      { id: 'card', kind: null, name: 'كارت فكة' },
+      { id: 'mixed_flex', kind: 'mixed_flex', name: 'باقات فليكس' }
     ],
     orange_eg: [
-      { id: 'card', kind: null, name: 'كارت فكة', desc: 'كارت شحن بكود، مفيش حجم ولا مدة' },
-      { id: 'app_specific', kind: 'app_specific', name: 'ميجات', desc: 'ميجات لتطبيق واحد' }
+      { id: 'card', kind: null, name: 'كارت فكة' },
+      { id: 'app_specific', kind: 'app_specific', name: 'ميجات' }
     ],
     we_eg: [
-      { id: 'card', kind: null, name: 'كارت فكة', desc: 'كارت شحن بكود، مفيش حجم ولا مدة' },
-      { id: 'mixed_flex', kind: 'mixed_flex', name: 'باقات فليكس', desc: 'نت ودقايق ورسايل بوحدات الشركة' }
+      { id: 'card', kind: null, name: 'كارت فكة' },
+      { id: 'mixed_flex', kind: 'mixed_flex', name: 'باقات فليكس' }
     ]
   };
 
@@ -957,18 +994,7 @@
     if (id === 'range') return rangeSheet();
     if (id === 'update') return updateSheet();
     if (id === 'custom') return customSheet();
-    var a = appOf(id);
-    var mode = state.modes[id] || 'allowed';
-    var opts = [['always', 'محظور دائمًا'], ['background', 'محظور في الخلفية'], ['allowed', 'مسموح أثناء الاستخدام']];
-    var html = '<div class="sheet-backdrop" data-act="sheet-close"><div class="sheet">' +
-      '<h3>' + a.name + '</h3>' +
-      '<p class="hint">طريقة الاختيار بين التلات أوضاع لسه سؤال مفتوح في الدوك (سؤال 2)، فالشيت ده اقتراح للعرض بس.</p>' +
-      opts.map(function (o) {
-        return '<button class="opt" data-act="mode" data-id="' + id + '" data-v="' + o[0] + '" aria-pressed="' + (mode === o[0]) + '">' + o[1] + '</button>';
-      }).join('') +
-      '<button class="close" data-act="sheet-close">إلغاء</button>' +
-      '</div></div>';
-    return html;
+    return '';
   }
 
   /* ---------- الراوتر ---------- */

@@ -261,7 +261,7 @@ window.SO_MEGA = {
   "plans_family_flex": "باقات فليكس",
   "plans_family_app": "ميجات",
   "plans_family_recharge": "كارت فكة",
-  "plans_family_count": "%1$s باقة",
+  "plans_family_count": "%1$s باقات",
   "plans_family_custom": "مخصص",
   "plans_family_custom_hint": "اكتب اسم الباقة وحجمها بنفسك",
   "plans_custom_name": "اسم الباقة",
