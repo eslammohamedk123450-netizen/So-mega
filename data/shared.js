@@ -35,50 +35,14 @@ window.SO_MEGA = {
   "chip": 12
  },
  "sizes": {
-  "screenPadding": 20,
+  "screenPadding": 18,
   "progressHeight": 8,
   "logo": 32,
   "appIcon": 28,
   "chartHeight": 120,
   "navIcon": 22
  },
- "type": {
-  "displayLarge": {
-   "size": 60,
-   "line": 64,
-   "weight": "Bold"
-  },
-  "headlineMedium": {
-   "size": 20,
-   "line": 26,
-   "weight": "Bold"
-  },
-  "titleMedium": {
-   "size": 15,
-   "line": 22,
-   "weight": "Bold"
-  },
-  "bodyLarge": {
-   "size": 15,
-   "line": 22,
-   "weight": "Normal"
-  },
-  "bodyMedium": {
-   "size": 13,
-   "line": 18,
-   "weight": "Normal"
-  },
-  "labelLarge": {
-   "size": 14,
-   "line": 18,
-   "weight": "Bold"
-  },
-  "labelSmall": {
-   "size": 11,
-   "line": 14,
-   "weight": "Normal"
-  }
- },
+ "type": {},
  "strings": {
   "app_name": "سو ميجا",
   "nav_home": "الرئيسية",
@@ -159,7 +123,160 @@ window.SO_MEGA = {
   "settings_version": "الإصدار %1$s",
   "speedtest_title": "اختبار السرعة",
   "speedtest_body": "الشاشة دي مستنية عنوان ملف الاختبار. الوثيقة بتقول لازم نحدد ملف على سيرفر أو موقع نقيس منه، والسؤال ده لسه مفتوح عند المالك، فمفيش قياس ولا رقم متخيل هنا.",
-  "speedtest_back": "رجوع"
+  "speedtest_back": "رجوع",
+  "usage_title": "الاستخدام",
+  "range_day": "يوم",
+  "range_week": "أسبوع",
+  "range_month": "شهر",
+  "range_total_day": "إجمالي اليوم",
+  "range_total_week": "آخر 7 أيام",
+  "range_total_month": "إجمالي الشهر",
+  "all_apps_title": "كل التطبيقات",
+  "usage_empty": "مفيش تطبيقات استهلكت بيانات في الفترة دي",
+  "usage_need_permission": "محتاجين إذن الوصول إلى الاستخدام عشان نعرض التطبيقات",
+  "count_none": "مفيش",
+  "count_one_app": "تطبيق واحد",
+  "count_two_apps": "تطبيقين",
+  "count_apps": "%1$s تطبيقات",
+  "count_app": "%1$s تطبيق",
+  "speed_unit": "ميجابت في الثانية",
+  "speed_no_test": "لسه معمولش أي اختبار",
+  "speed_start": "ابدأ الاختبار",
+  "speed_needs_url": "الاختبار محتاج عنوان ملف نقيس منه، والسؤال ده لسه مفتوح عند المالك (سؤال 2 في أمر التنفيذ). مفيش رقم متخيل هنا، ومفيش أي اتصال بالشبكة من التطبيق دلوقتي.",
+  "speed_results_title": "آخر النتائج",
+  "speed_results_trailing": "السرعة ميجابت/ث · البنج ملي ثانية",
+  "speed_footer": "مفيش تتبع ولا إرسال نتائج لأي مكان. الاختبار هو الطلب الوحيد اللي التطبيق بيعمله على الشبكة.",
+  "speed_unit_short": "ميجابت/ث",
+  "speed_stat_ping": "بنج",
+  "speed_ping_unit": "ملي",
+  "speed_mbps": "ميجابت",
+  "speed_no_value": "—",
+  "speed_col_date": "التاريخ",
+  "speed_col_ping": "البنج",
+  "speed_table_empty": "مفيش نتائج محفوظة",
+  "settings_account_section": "الحساب",
+  "settings_prefs_section": "التفضيلات",
+  "settings_language": "اللغة",
+  "settings_language_value": "العربية",
+  "settings_theme": "المظهر",
+  "settings_theme_light": "فاتح",
+  "settings_permissions_row": "أذونات التطبيق",
+  "perms_title": "قبل ما نبدأ",
+  "perms_body": "سو ميجا محتاج إذنين منك عشان يقدر يقرا استهلاكك ويحظر التطبيقات.",
+  "perms_usage_title": "الوصول إلى الاستخدام",
+  "perms_usage_body": "بيخلّي سو ميجا يعرف كل تطبيق استهلك كام، من غير ما يشوف محتوى أي حاجة.",
+  "perms_vpn_title": "إذن الـ VPN",
+  "perms_vpn_body": "بيخلّي سو ميجا يقيس السرعة ويوقف بيانات التطبيقات اللي تحظرها. الإذن ده بيشتغل محليًا على جهازك.",
+  "perms_status_allowed": "مسموح",
+  "perms_status_denied": "غير مسموح",
+  "perms_allow_vpn": "السماح بـ VPN",
+  "perms_caption": "مش هنقدر نكمل غير لما الإذنين يتفعّلوا",
+  "settings_permissions_count": "%1$s من 2",
+  "settings_about_section": "عن التطبيق",
+  "settings_version_row": "النسخة",
+  "settings_privacy_short": "مفيش سيرفر ومفيش حساب: الاستهلاك بيتقرا من عدادات الجهاز وبيتحفظ على الموبايل بس.",
+  "settings_avatar_letter": "س",
+  "settings_credit": "من تطوير شركة سولي تكنولوجي",
+  "settings_pro_title": "سو ميجا برو",
+  "settings_pro_subtitle": "ميزات إضافية للحساب",
+  "settings_plan_summary_short": "%1$s ميجا · يوم %2$s",
+  "app_detail_title": "تطبيق واحد",
+  "app_detail_subtitle": "استهلاك %1$s في %2$s",
+  "app_detail_of_total": "من %1$s %2$s",
+  "app_detail_empty": "مفيش بيانات للفترة دي",
+  "app_detail_top_day": "أعلى يوم",
+  "app_detail_no_day": "لسه مفيش يوم",
+  "app_detail_top_day_value": "%1$s · %2$s جيجا",
+  "app_detail_split_title": "موبايل وواي فاي",
+  "block_blocked_section": "تطبيقات عليها حظر",
+  "block_trailing_count": "من %1$s",
+  "block_none_blocked": "مفيش تطبيق عليه حظر",
+  "block_empty_no_usage": "مفيش تطبيقات ظاهرة. التطبيقات بتظهر بعد ما يبقى فيه استهلاك مسجّل.",
+  "block_empty_no_permission": "التطبيقات بتظهر بعد منح إذن الوصول إلى الاستخدام.",
+  "block_pro_sim_note": "طريقة تفعيل برو الحقيقية لسه سؤال مفتوح عند المالك. السويتشين دول للعرض بس.",
+  "block_footer_selection": "الاختيارات بتتحفظ على الموبايل بس. القطع نفسه مرحلة تانية: مفيش أي كود VPN في النسخة دي، وإنترنت الموبايل مش بيتأثر.",
+  "block_mode_always": "محظور دائمًا",
+  "block_mode_background": "محظور في الخلفية",
+  "block_mode_allowed": "مسموح أثناء الاستخدام",
+  "block_split_always": "%1$s محظورة دائمًا",
+  "block_split_background": "%1$s محظورة في الخلفية",
+  "limits_title": "الحدود",
+  "limits_scope_app": "تطبيق",
+  "limits_scope_month": "للشهر",
+  "limits_month_title": "حد الاستهلاك الشهري للجهاز كله",
+  "limits_month_body": "موبايل وواي فاي مع بعض، من أول يوم في الدورة.",
+  "limits_app_month_title": "حد الاستهلاك الشهري",
+  "limits_app_month_title_named": "حد %1$s الشهري",
+  "limits_app_title": "حد التطبيق الشهري",
+  "limits_typed_mb_label": "أو اكتب الحد بالميجا",
+  "limits_alert_title": "تنبيه قبل ما الحد يخلص",
+  "limits_used_of_limit": "المستخدم من الحد",
+  "limits_remaining": "متبقي %1$s %2$s",
+  "limits_others_title": "حدود تانية",
+  "limits_others_empty": "مفيش حدود تانية محفوظة لسه. اختار تطبيق من فوق واحفظ له حد.",
+  "limits_save": "حفظ الحد",
+  "limits_saved_flash": "اتحفظ. الحد بينبّه بس: مفيش قطع للإنترنت في النسخة دي.",
+  "limits_save_note": "الحد بينبّه قبل ما يوصل، ومفيش قطع للإنترنت في النسخة دي. القطع مرحلة تانية.",
+  "limits_choose_app": "اختار تطبيق",
+  "limits_no_apps": "مفيش تطبيقات مسجّلة. التطبيقات بتظهر بعد ما يبقى فيه استهلاك مسجّل وإذن استخدام ممنوح.",
+  "limits_used_line_gb": "%1$s من %2$s",
+  "limits_used_line_unit": "%1$s %2$s من %3$s",
+  "limits_no_app_icon": "؟",
+  "plans_choose_operator": "اختار شركتك",
+  "plans_packages_section": "الباقات",
+  "plans_packages_count": "%1$s باقات",
+  "plans_pick_operator_first": "اختار شركتك الأول عشان تظهر باقاتها.",
+  "plans_no_packages": "مفيش باقات متاحة دلوقتي. اكتب الميجا بنفسك تحت.",
+  "plans_selected_title": "الباقة المختارة",
+  "plans_type_mb": "اكتب الميجا",
+  "plans_renewal_section": "يوم التجديد",
+  "plans_confirm": "تأكيد الباقة",
+  "plans_saved_flash": "اتحفظت. الأرقام دي اللي بنحسب عليها الباقة.",
+  "plans_package_max": "%1$s · أقصى %2$s %3$s",
+  "plans_size_example": "60,000 ميجا = 60.0 جيجا",
+  "plans_size_conversion": "%1$s ميجا = %2$s جيجا",
+  "unit_mega": "ميجا",
+  "unit_tera": "تيرا",
+  "unit_flex": "فليكس",
+  "unit_mix": "ميكس",
+  "unit_kix": "كيكس",
+  "unit_super_mega": "سوبر ميجا",
+  "net_all": "الكل",
+  "range_last_hour": "آخر ساعة",
+  "home_last_hour_source": "الرقم ده مقيس من عدادات الجهاز على آخر 60 دقيقة.",
+  "range_today": "اليوم",
+  "range_yesterday": "أمس",
+  "range_last_week": "آخر أسبوع",
+  "range_month_full": "الشهر كامل",
+  "range_custom_day": "%1$s %2$s",
+  "apps_rest": "والباقي",
+  "apps_show_all": "اعرض الكل",
+  "calendar_title": "اختار يوم",
+  "calendar_cancel": "إلغاء",
+  "home_of_plan_unit": "من %1$s %2$s",
+  "plan_ceiling": "أقصى %1$s %2$s",
+  "plans_size_dual": "%1$s ميجا مع فري ماكس، %2$s من غيره",
+  "plans_size_dual_condition": "من غير فري ماكس %1$s ميجا",
+  "plans_family_header": "نوع الباقة",
+  "plans_family_flex": "باقات فليكس",
+  "plans_family_app": "ميجات",
+  "plans_family_recharge": "كارت فكة",
+  "plans_family_count": "%1$s باقة",
+  "plans_family_custom": "مخصص",
+  "plans_family_custom_hint": "اكتب اسم الباقة وحجمها بنفسك",
+  "plans_custom_name": "اسم الباقة",
+  "plans_custom_size": "الحجم بالميجا",
+  "plans_custom_use": "استخدم الباقة دي",
+  "plans_recharge_empty": "كارت فكة مش باقة: بتشتري الكارت وتشحنه، ومفيش له حجم ولا مدة، فمفيش حاجة تتسجّل هنا.",
+  "plans_size_missing": "الحجم مش متاح",
+  "plan_scope_games": "لألعاب بس",
+  "plan_scope_social": "لسوشيال بس",
+  "plan_scope_video": "لفيديو بس",
+  "plan_scope_social_video": "لسوشيال وستريمنج بس",
+  "plan_scope_youtube": "ليوتيوب بس",
+  "plan_scope_tiktok": "لتيك توك بس",
+  "plan_scope_amazon": "لأمازون بس",
+  "plan_scope_google_play": "لجوجل بلاي بس"
  },
  "fixtures": {
   "operators": [
@@ -202,37 +319,165 @@ window.SO_MEGA = {
     "gb": 3.1
    }
   ],
-  "dailyPattern": [
-   1.2,
-   1.5,
-   1.4,
-   1.9,
-   1.1,
-   3.5,
-   2.6,
-   1.4,
-   1.5,
-   1.2,
-   1.8,
-   1.1,
-   5.9,
-   3.0,
-   1.2,
-   1.6,
-   1.4,
-   1.8,
-   1.2,
-   3.7,
-   3.1,
-   1.5,
-   1.2,
-   1.4
+  "otherAppsGb": 4.1,
+  "daily": [
+   {
+    "day": 1,
+    "gb": 0.9,
+    "today": false
+   },
+   {
+    "day": 2,
+    "gb": 1.1,
+    "today": false
+   },
+   {
+    "day": 3,
+    "gb": 1.0,
+    "today": false
+   },
+   {
+    "day": 4,
+    "gb": 1.4,
+    "today": false
+   },
+   {
+    "day": 5,
+    "gb": 0.8,
+    "today": false
+   },
+   {
+    "day": 6,
+    "gb": 2.6,
+    "today": false
+   },
+   {
+    "day": 7,
+    "gb": 1.9,
+    "today": false
+   },
+   {
+    "day": 8,
+    "gb": 1.0,
+    "today": false
+   },
+   {
+    "day": 9,
+    "gb": 1.1,
+    "today": false
+   },
+   {
+    "day": 10,
+    "gb": 0.9,
+    "today": false
+   },
+   {
+    "day": 11,
+    "gb": 1.3,
+    "today": false
+   },
+   {
+    "day": 12,
+    "gb": 0.8,
+    "today": false
+   },
+   {
+    "day": 13,
+    "gb": 4.3,
+    "today": false
+   },
+   {
+    "day": 14,
+    "gb": 2.2,
+    "today": false
+   },
+   {
+    "day": 15,
+    "gb": 0.9,
+    "today": false
+   },
+   {
+    "day": 16,
+    "gb": 1.2,
+    "today": false
+   },
+   {
+    "day": 17,
+    "gb": 1.0,
+    "today": false
+   },
+   {
+    "day": 18,
+    "gb": 1.3,
+    "today": false
+   },
+   {
+    "day": 19,
+    "gb": 0.9,
+    "today": false
+   },
+   {
+    "day": 20,
+    "gb": 2.7,
+    "today": false
+   },
+   {
+    "day": 21,
+    "gb": 2.3,
+    "today": false
+   },
+   {
+    "day": 22,
+    "gb": 1.1,
+    "today": false
+   },
+   {
+    "day": 23,
+    "gb": 0.9,
+    "today": false
+   },
+   {
+    "day": 24,
+    "gb": 1.0,
+    "today": false
+   },
+   {
+    "day": 25,
+    "gb": 1.0,
+    "today": true
+   },
+   {
+    "day": 26,
+    "gb": 0.0,
+    "today": false
+   },
+   {
+    "day": 27,
+    "gb": 0.0,
+    "today": false
+   },
+   {
+    "day": 28,
+    "gb": 0.0,
+    "today": false
+   },
+   {
+    "day": 29,
+    "gb": 0.0,
+    "today": false
+   },
+   {
+    "day": 30,
+    "gb": 0.0,
+    "today": false
+   }
   ],
+  "daysInCycle": 30,
+  "cycleDay": 25,
   "planTotalGb": 60.0,
   "usedGb": 47.2,
-  "renewalDay": 12,
-  "cycleDay": 25,
-  "downloadFraction": 0.8602,
-  "wifiFactor": 0.12
+  "downloadGb": 40.6,
+  "uploadGb": 6.6,
+  "renewalDay": 12
  }
 };

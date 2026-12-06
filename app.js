@@ -2,10 +2,9 @@
    المصدر: دليل الأسس + الشاشات الثمانية. البيانات كلها محاكاة ومعلمة كده في الشريط العلوي.
    مش بنقيس استهلاك حقيقي، ومش بنحظر حاجة، والعداد محاكاة.
 
-   عن "المشترك": data/shared.js مولّد من أندرويد، وبنستخدم منه الألوان وشوية نصوص بس.
-   أرقام الفيكستشر هنا مش جاية منه: توزيع الموبايل/واي فاي 0.82 مش 0.88 اللي wifiFactor
-   بيدّيه، والنهاردة 24 ديسمبر مش cycleDay 25. يعني المسارين مش بيتشاركوا مصدر واحد
-   للأرقام، والملف ده مش بيدّعي غير الألوان والنصوص اللي بيقراها فعلاً. */
+   عن "المشترك": data/shared.js مولّد من أندرويد. الألوان منه، وشوية نصوص، وأرقام الفيكستشر
+   بقت منه كمان: wifiFactor (0.12 واي فاي = 0.88 موبايل) وcycleDay (25) وdailyPattern
+   (24 يوم، والرسم بطولها). أي رقم الفيكستشر بيقوله، الشاشة بتقراه منه ومش بتكتبه بإيديها. */
 (function () {
   'use strict';
 
@@ -64,41 +63,60 @@
   }
 
   /* ---------- البيانات (محاكاة، متسقة مع بعضها زي الدوك §8) ---------- */
-  var APPS = [
-    { id: 'whatsapp', name: 'واتساب', gb: 15.8 },
-    { id: 'tiktok', name: 'تيك توك', gb: 11.2 },
-    { id: 'youtube', name: 'يوتيوب', gb: 8.4 },
-    { id: 'chrome', name: 'كروم', gb: 4.6 },
-    { id: 'play', name: 'جوجل بلاي', gb: 3.1 },
+  /* صفوف التطبيقات اللي الفيكستشر بيعرّفها: خمسة، وباقي التطبيقات رقم واحد (4.1)
+     زي otherAppsGb في FakeUsage. الأربعة الزيادة تحت مش من الفيكستشر: الرسم بيرسمهم
+     في شاشة الحظر (9 تطبيقات، "5 من 9") وفي كارت "حدود تانية"، فبيفضلوا للشاشتين دول. */
+  var APP_IDS = { 'واتساب': 'whatsapp', 'تيك توك': 'tiktok', 'يوتيوب': 'youtube',
+                  'كروم': 'chrome', 'جوجل بلاي': 'play' };
+  var APPS_FIX = (F.apps || []).map(function (a) {
+    return { id: APP_IDS[a.label] || a.label, name: a.label, gb: a.gb };
+  });
+  var APPS_EXTRA = [
     { id: 'instagram', name: 'انستجرام', gb: 1.9 },
     { id: 'facebook', name: 'فيسبوك', gb: 1.2 },
     { id: 'telegram', name: 'تيليجرام', gb: 0.6 },
     { id: 'maps', name: 'خرائط جوجل', gb: 0.4 }
   ];
-  var MONTH = (F.dailyPattern || []).slice(0, 24);
-  var TODAY = 24;              // اليوم في التصميم 24 ديسمبر
-  var MONTH_TOTAL = round1(MONTH.reduce(function (a, b) { return a + b; }, 0));
+  var APPS = APPS_FIX.concat(APPS_EXTRA);
+  var OTHER_APPS_GB = (typeof F.otherAppsGb === 'number') ? F.otherAppsGb : 4.1;
+  /* السلسلة اليومية زي ما التطبيق بيرسمها بالحرف: أيام الدورة كلها (30)،
+     النمط لأيام اللي فاتت، قيمة النهاردة لوحدها، وأصفار للأيام اللي جاية. */
+  var DAILY = F.daily || [];
+  var CHART_DAYS = DAILY.length || 30;
+  var MONTH = DAILY.map(function (d) { return d.gb; });
+  var TODAY = (typeof F.cycleDay === 'number') ? F.cycleDay : CHART_DAYS;
+  var START_DAY = 1;
+  /* الإجمالي من الفيكستشر نفسه (usedGb)، مش مجموع الأعمدة: التطبيق بيقول 47.2
+     وأعمدة الفيكستشر مجموعها 35.6، وده حال التطبيق نفسه. */
+  var MONTH_TOTAL = (typeof F.usedGb === 'number') ? F.usedGb
+    : round1(MONTH.reduce(function (a, b) { return a + b; }, 0));
+  /* التطبيق بيقسم موبايل/واي فاي من عدادات الجهاز الحقيقية، ومفيش نسبة في الفيكستشر.
+     الرسم هو اللي بيرسم 6.9 / 1.5 (82/18)، فالنسبة دي من الرسم ومكتوبة هنا صريحة. */
+  var MOBILE = 0.82, WIFI = 0.18;
 
-  /* سلسلة الرسم اليومي زي ما هي مرسومة في الرسم A: القمة 1.2 جيجا يوم 12،
-     والنهاردة يوم 24. الأرقام مستخرجة من أطوال الأعمدة في الرسم نفسه. */
-  var HOME_DAILY = [0.30, 0.26, 0.31, 0.66, 0.77, 0.28, 0.36, 0.30, 0.33, 0.26, 0.62, 1.20,
-                    0.24, 0.38, 0.28, 0.31, 0.30, 0.55, 0.73, 0.26, 0.40, 0.30, 0.33, 0.31];
+  /* الرئيسية بترسم نفس سلسلة التطبيق، مش سلسلة مستخرجة من الرسم. */
+  var HOME_DAILY = MONTH;
 
   /* يوتيوب: مجموعه 8.4 وأعلى يوم 12 ديسمبر = 1.2 */
   /* يوتيوب: نفس توزيع أيام الشهر (مش أرقام مخترعة)، مجموعها 8.4، وأعلى يوم 12 ديسمبر = 1.2
      زي كارت "أعلى يوم". اليوم 12 هو القمة، والباقي بيتوزّع بنسبة أيام الشهر. */
   var YT = (function () {
     var v = MONTH.map(function (x) { return x; });
+    var peak = 12 - START_DAY;  // 12 ديسمبر في مكانه من السلسلة
     var maxIdx = v.indexOf(Math.max.apply(null, v));
-    v[11] = v[maxIdx];          // القمة تتنقل على 12 ديسمبر
-    v[maxIdx] = MONTH[11];
+    v[peak] = v[maxIdx];        // القمة تتنقل على 12 ديسمبر
+    v[maxIdx] = MONTH[peak];
     var sum = v.reduce(function (a2, b) { return a2 + b; }, 0);
     var k = 8.4 / sum;
     var out = v.map(function (x) { return round1(x * k); });
-    out[11] = 1.2;
+    out[peak] = 1.2;            // القمة 1.2 بالظبط، زي كارت «أعلى يوم»
     var drift = round1(8.4 - out.reduce(function (a2, b) { return a2 + b; }, 0));
-    var big = out.indexOf(Math.max.apply(null, out));
-    out[big] = round1(out[big] + drift);
+    if (drift) {
+      /* الفرق بيتحط على أكبر عمود غير القمة، عشان القمة تفضل 1.2. */
+      var big = -1;
+      out.forEach(function (x, i) { if (i !== peak && (big < 0 || x > out[big])) big = i; });
+      out[big] = round1(out[big] + drift);
+    }
     return out;
   })();
 
@@ -106,7 +124,8 @@
     { id: 'vodafone_eg', name: 'فودافون' }, { id: 'orange_eg', name: 'أورنج' },
     { id: 'etisalat_eg', name: 'اتصالات' }, { id: 'we_eg', name: 'وي' }
   ];
-  var OP_LETTER = { vodafone_eg: 'ف', orange_eg: 'أ', etisalat_eg: 'ا', we_eg: 'و' };
+  /* الحرف الأول من اسم الشركة زي ما الكتالوج بيكتبه: WE بتاخد W، مش و. */
+  function opLetter(name) { return String(name || '').charAt(0); }
   var OP_ORDER = ['vodafone_eg', 'etisalat_eg', 'orange_eg', 'we_eg'];   // ترتيب التصميم
   var PACKAGES = [
     { gb: 15, desc: 'تصلح للاستخدام خفيف' },
@@ -172,22 +191,25 @@
   function gbShort(n) { var v = round1(n); return Number.isInteger(v) ? String(v) : v.toFixed(1); }
   function appOf(id) { return APPS.filter(function (a) { return a.id === id; })[0]; }
   function planGb() { return round1(state.plan.mb / 1000); }   // 1000 ميجا = جيجا، زي مثال التصميم
+  /* قيمة يوم من الشهر بالسلسلة. الأيام اللي بره اللي اترسم مالهاش قيمة. */
+  function dayValue(day) { var i = day - START_DAY; return (i >= 0 && i < MONTH.length) ? MONTH[i] : 0; }
   function rangeDays() {
-    /* مفيش سلسلة بالساعة في البيانات، فآخر ساعة = استهلاك اليوم ÷ 24. */
-    if (state.range === 'hour') return [round1(MONTH[TODAY - 1] / 24)];
-    if (state.range === 'yesterday') return [MONTH[TODAY - 2]];
+    /* مفيش سلسلة بالساعة في البيانات، فآخر ساعة = آخر يوم مسجّل ÷ 24. */
+    if (state.range === 'hour') return [round1(MONTH[MONTH.length - 1] / 24)];
+    if (state.range === 'yesterday') return [dayValue(TODAY - 1)];
     if (state.range === 'week') return MONTH.slice(-7);
-    if (state.range === 'custom' && state.customDay) {
-      var v = MONTH[state.customDay - 1];
-      return [v == null ? 0 : v];
-    }
+    if (state.range === 'custom' && state.customDay) return [dayValue(state.customDay)];
     return MONTH;
   }
   function rangeTotal() {
+    /* الشهر: الإجمالي اللي الفيكستشر بيقوله (usedGb)، مش مجموع الأعمدة. التطبيق
+       بيعرض totalsBetween للشهر، والفييكستشر بيرجّع 47.2 مهما كان مجموع الأعمدة. */
+    if (state.range === 'month' || !state.range) return MONTH_TOTAL;
     return round1(rangeDays().reduce(function (a, b) { return a + b; }, 0));
   }
-  /* نسبة الواي فاي من الإجمالي: نفس نسبة شاشة التطبيق (0.82 موبايل). */
-  function netShare() { return state.net === 'wifi' ? 0.18 : 1; }
+  /* موبايل/واي فاي: التطبيق بيقراهم من عدادات الجهاز، ومفيش نسبة في الفيكستشر.
+     0.18 من الرسم (6.9 / 1.5 على يوتيوب). */
+  function netShare() { return state.net === 'wifi' ? WIFI : 1; }
   function rangeLabel() {
     if (state.range === 'hour') return 'الاستهلاك آخر ساعة';
     if (state.range === 'day') return 'الاستهلاك اليوم';
@@ -250,23 +272,26 @@
       '</div>';
   }
 
+  /* زي DailyBars في التطبيق: العمود بصفر بيترسم قصير وباهت، والنهاردة برتقالي. */
   function bars(values, totalDays, todayIdx) {
-    totalDays = totalDays || 31;
+    var days = totalDays || values.length;
     var max = Math.max.apply(null, values.concat([0.001]));
     var out = '';
-    for (var d = 1; d <= totalDays; d++) {
+    for (var d = 1; d <= days; d++) {
       var v = d <= values.length ? values[d - 1] : 0;
-      var future = d > values.length;
-      var h = future ? 3 : Math.max(3, Math.round((v / max) * 100));
-      var cls = future ? 'future' : (d === todayIdx ? 'today' : '');
+      var h = v > 0 ? Math.max(4, Math.round((v / max) * 100)) : 4;
+      var cls = (START_DAY + d - 1) === todayIdx ? 'today' : (v > 0 ? '' : 'future');
       out += '<i class="' + cls + '" style="height:' + h + '%"></i>';
     }
     return out;
   }
+  /* زي DailyAxis: كل يوم سابع، تحت عموده بالظبط. */
   function axis(totalDays) {
-    totalDays = totalDays || 31;
-    return [1, 8, 15, 22, 29].map(function (d) {
-      return '<span style="right:' + (((d - 0.5) / totalDays) * 100).toFixed(2) + '%">' + d + '</span>';
+    var days = totalDays || CHART_DAYS;
+    var marks = [];
+    for (var d = 1; d <= days; d += 7) marks.push(d);
+    return marks.map(function (d) {
+      return '<span style="right:' + (((d - 0.5) / days) * 100).toFixed(2) + '%">' + d + '</span>';
     }).join('');
   }
 
@@ -296,10 +321,9 @@
     /* مستخدم أقل من 1% مش صفر: الرقم اللي جنبه بيقول 0.1، فالمتر مش يخالفه. */
     var pctText = (pct === 0 && rawTotal > 0) ? 'أقل من 1% مستخدم' : pct + '% مستخدم';
     var left = round1(Math.max(0, plan - total));
-    var top5 = APPS.slice(0, 5);
-    var topSum = round1(top5.reduce(function (a2, b2) { return a2 + round1(b2.gb * k); }, 0));
-    var rest = round1(Math.max(0, total - topSum));
-    var maxGb = APPS[0].gb;
+    var top5 = APPS_FIX;
+    var rest = round1(OTHER_APPS_GB * k);
+    var maxGb = APPS_FIX[0].gb;
     var html = topHome();
 
     html += '<div class="seg net filter">' +
@@ -328,10 +352,10 @@
 
     html += '<div class="card hchart"><div class="head"><h3>' + (SH.chart_daily_title || 'الاستهلاك اليومي') + '</h3>' +
       '<span class="key"><span class="dot amber"></span>' + (SH.chart_today || 'اليوم') + '</span></div>' +
-      '<div class="bars home">' + bars(HOME_DAILY, 31, TODAY) + '</div>' +
-      '<div class="axis home">' + axis(31) + '</div></div>';
+      '<div class="bars home">' + bars(HOME_DAILY, CHART_DAYS, TODAY) + '</div>' +
+      '<div class="axis home">' + axis(CHART_DAYS) + '</div></div>';
 
-    html += '<div class="sec tight home"><h2>' + (SH.apps_title || 'أكثر التطبيقات') + '</h2>' +
+    html += '<div class="sec tight home"><h2>' + (SH.top_apps_title || 'أكثر التطبيقات') + '</h2>' +
       '<span class="count">' + (SH.top_apps_rest || 'باقي التطبيقات') + ' ' + gb(rest) + ' جيجا</span></div>';
     html += '<div class="homelist">' + top5.map(function (a2) { return appRow(a2, maxGb, k); }).join('') + '</div>';
     return html;
@@ -340,12 +364,12 @@
   function screenApp(id) {
     var a = appOf(id) || APPS[2];
     var values = a.id === 'youtube' ? YT : MONTH.map(function (v) { return round1(v * (a.gb / MONTH_TOTAL)); });
-    var topDay = values.indexOf(Math.max.apply(null, values)) + 1;
+    var topDay = values.indexOf(Math.max.apply(null, values)) + START_DAY;
     var topVal = Math.max.apply(null, values);
-    var mobile = round1(a.gb * 0.82), wifi = round1(a.gb - mobile);
+    var mobile = round1(a.gb * MOBILE), wifi = round1(a.gb - mobile);
     var html = topInner('تطبيق واحد');
     html += '<div class="app" style="padding:14px 18px 0">' +
-      '<span class="tile" style="width:40px;height:40px;border-radius:13px">' + appIcon(a.id) + '</span>' +
+      '<span class="tile" style="width:34px;height:34px;border-radius:11px">' + appIcon(a.id) + '</span>' +
       '<span style="font-size:16px;font-weight:800">' + a.name + '</span></div>';
     html += '<div class="hero small"><div class="label">استهلاك ' + a.name + ' في ديسمبر</div>' +
       '<div class="row"><span class="num">' + gb(a.gb) + '</span><span class="unit">جيجا</span>' +
@@ -353,7 +377,7 @@
 
     html += '<div class="card pad" style="margin-top:18px"><div class="chart-head"><h3>' + (SH.chart_daily_title || 'الاستهلاك اليومي') + '</h3>' +
       '<span class="key"><span class="dot amber"></span>' + (SH.chart_today || 'اليوم') + '</span></div>' +
-      '<div class="bars">' + bars(values, 31, TODAY) + '</div><div class="axis">' + axis(31) + '</div></div>';
+      '<div class="bars tall">' + bars(values, CHART_DAYS, TODAY) + '</div><div class="axis">' + axis(CHART_DAYS) + '</div></div>';
 
     html += '<div class="card topday" style="margin-top:14px">' +
       '<span class="tile">' + ic.bars + '</span>' +
@@ -444,14 +468,13 @@
     html += '<div class="seg small">' + [70, 80, 90].map(function (t) {
       return '<button data-act="threshold" data-v="' + t + '" aria-pressed="' + (L.threshold === t) + '">' + t + '%</button>';
     }).join('') + '</div>';
-    html += '<div class="caption" style="margin:10px 18px 0">التنبيه إشعار بس، مش فترة سماح: القطع فوري لما الحد يتعدى.</div>';
     html += '<div class="card used" style="margin-top:14px">' +
       '<div class="head"><h3>المستخدم من الحد</h3><span class="pct">' + pct + '% مستخدم</span></div>' +
       '<div class="track"><i style="width:' + Math.min(100, pct) + '%"></i></div>' +
       '<div class="foot"><span class="now">' + gb(used) + ' من ' + gbShort(limit) + ' جيجا</span>' +
       '<span class="left">متبقي ' + gb(Math.max(0, limit - used)) + ' جيجا</span></div></div>';
     html += '<div class="sec tight"><h2>حدود تانية</h2><span class="count">تطبيقات</span></div>';
-    html += '<div class="card">' + ['instagram', 'chrome'].map(function (id) {
+    html += '<div class="card" style="margin-bottom:12px">' + ['instagram', 'chrome'].map(function (id) {
       var a = appOf(id), lim = L.others[id] || 1;
       var p = lim > 0 ? Math.min(100, Math.round((a.gb / lim) * 100)) : 0;
       return '<div class="limrow">' +
@@ -460,7 +483,7 @@
         '<span class="val">' + gb(a.gb) + ' <span class="u">من ' + lim + ' جيجا</span></span></div>' +
         '<div class="track"><i style="width:' + p + '%"></i></div></div></div>';
     }).join('') + '</div>';
-    html += '<button class="btn" style="margin-top:12px" data-act="save-limit">حفظ الحد</button>';
+    html += '<button class="btn" data-act="save-limit">حفظ الحد</button>';
     if (savedFlash) html += '<div class="caption center" style="color:var(--blue-deep);font-weight:700">اتحفظ</div>';
     return html;
   }
@@ -495,11 +518,12 @@
   function catOp(id) {
     return CAT.operators.filter(function (o) { return o.id === id; })[0] || null;
   }
+  /* اسم الشركة من الكتالوج بالحرف، ومفيش تبديل: WE بتفضل WE. */
   function opNameOf(id) {
-    var o = OPERATORS.filter(function (x) { return x.id === id; })[0];
-    if (o) return o.name;
     var c = catOp(id);
-    return c ? c.name : id;
+    if (c && c.name) return c.name;
+    var o = OPERATORS.filter(function (x) { return x.id === id; })[0];
+    return o ? o.name : id;
   }
   /* العائلات اللي اتسمّت بس: كارت فكة، باقات فليكس، ميجات. عائلة ملهاش باقات
      عند الشركة مش بتظهر أصلاً بدل ما تظهر فاضية، وكارت الفكة بيظهر عند الأربعة. */
@@ -596,8 +620,8 @@
     var orderedOps = OP_ORDER.map(function (id) { return OPERATORS.filter(function (o) { return o.id === id; })[0]; }).filter(Boolean);
     html += '<div class="ops">' + orderedOps.map(function (o) {
       return '<button class="op" data-act="plan-op" data-id="' + o.id + '" aria-pressed="' + (plan.operatorId === o.id) + '">' +
-        '<span class="letter">' + (OP_LETTER[o.id] || o.name.charAt(0)) + '</span>' +
-        '<span class="n">' + o.name + '</span>' +
+        '<span class="letter">' + opLetter(opNameOf(o.id)) + '</span>' +
+        '<span class="n">' + opNameOf(o.id) + '</span>' +
         '<span class="check">' + ic.check + '</span></button>';
     }).join('') + '</div>';
     html += '<div class="planpin">' + planCard() + '</div></div>';
@@ -610,11 +634,13 @@
     html += '<div class="sec tight"><h2>الباقات</h2><span class="count">اختار نوع الباقة</span></div>';
     html += fams.map(function (f) {
       var n = famPkgs(opId, f.id).length;
-      var cnt = f.kind ? (n + ' باقات') : 'مفيش باقات';
+      /* العدّاد بس للعيلة اللي ليها صفوف. كارت الفكة معندهوش باقات أصلاً،
+         فالعدّاد عليه بيقول للقارئ «مفيش» وهو عارف، فبيتشال. */
+      var cnt = (f.kind && n) ? '<span class="cnt">' + n + ' باقات</span>' : '';
       return '<button class="fam" data-act="plan-fam" data-op="' + opId + '" data-fam="' + f.id + '">' +
         '<span class="body"><span class="n"><bdi>' + esc(f.name) + '</bdi></span>' +
         (f.desc ? '<span class="d">' + esc(f.desc) + '</span>' : '') + '</span>' +
-        '<span class="cnt">' + cnt + '</span>' +
+        cnt +
         '<span class="ch">' + ic.chevL + '</span></button>';
     }).join('');
     /* مخصص آخر القايمة: الشخص بيكتب الاسم والحجم بنفسه. */
@@ -715,7 +741,7 @@
   }
 
   function screenSettings() {
-    var html = topInner('الإعدادات');
+    var html = '<div class="setwrap">' + topInner('الإعدادات');
     html += '<div class="sec tight"><h2>الحساب</h2></div>';
     html += '<button class="pro" data-act="pro">' +
       '<span class="tile">' + ic.star + '</span>' +
@@ -739,7 +765,7 @@
     html += '<button class="srow" style="margin-bottom:0"><span class="tile">' + ic.info + '</span><span class="t">النسخة</span><span class="v" dir="ltr">' + APP_VERSION + '</span></button>';
 
     html += '<div class="foot" style="margin-top:7px"><span class="logo">' + ic.wifi.replace('currentColor', '#fff') + '</span>من تطوير شركة سولي تكنولوجي</div>';
-    return html;
+    return html + '</div>';
   }
 
   /* ---------- الشيت (اختيار وضع الحظر) ---------- */
@@ -877,6 +903,8 @@
     if (state.sheet && view.phase === 'ready') html += sheet(state.sheet);
     screen.innerHTML = html;
     screen.classList.toggle('home', r.name === 'usage');
+    /* شاشة الحدود زرها بيتثبت تحت المحتوى، مش بيسيب فراغ تحته. */
+    screen.classList.toggle('pin', r.name === 'limits');
     nav.innerHTML = navBar(r.name);
     paintNote();
     screen.scrollTop = 0;

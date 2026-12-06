@@ -21,7 +21,7 @@
   --blue:#4D6BFE; --blue-deep:#3B56D9; --navy:#1B2334; --muted:#5C6577;
   --ground:#F7F9FF; --card:#FFFFFF; --line:#E3E7F2; --line-soft:#EDF1FA;
   --seg:#E9EEFB; --tile:#EEF2FB; --amber:#D57E0A; --blue-soft:#A5B4FF;
-  --nav-off:#7C8498; --navy-38:rgba(27,35,52,.38);
+  --nav-off:#7C8498; --navy-38:rgba(27,35,52,.38); --primary-soft:#E6EBFF; --bar-pale:#E9EEF9;
 }
 
 *{box-sizing:border-box}
@@ -48,6 +48,11 @@ body{
 }
 .screen{flex:1; overflow-y:auto; overflow-x:hidden; padding-bottom:26px; scrollbar-width:none}
 .screen::-webkit-scrollbar{display:none}
+/* شاشة الحدود: الزر آخر المحتوى وملزوق فوق التاب بار، مش سايب فراغ تحته.
+   6 تحت الشاشة + 14 تحت الزر = 20px، زي الرسم. */
+.screen.pin{display:flex; flex-direction:column; padding-bottom:6px}
+.screen.pin>*{flex:0 0 auto}
+.screen.pin>.btn{margin-top:auto}
 
 /* ٤.٨ النافبار */
 .nav{
@@ -60,7 +65,7 @@ body{
   color:var(--nav-off); font-size:11px; font-weight:500;
 }
 .nav .house{width:46px; height:26px; border-radius:9px; display:grid; place-items:center}
-.nav button[aria-current] .house{background:rgba(77,107,254,.11)}
+.nav button[aria-current] .house{background:var(--primary-soft)}
 .nav button[aria-current]{color:var(--blue-deep); font-weight:700}
 .nav svg{width:22px; height:22px}
 
@@ -109,9 +114,9 @@ body{
 .hero{padding:14px 18px 0}
 .hero .label{font-size:12.5px; font-weight:500; color:var(--muted); display:block; margin-bottom:2px}
 .hero .row{display:flex; align-items:baseline; gap:8px; margin-top:6px; flex-wrap:nowrap}
-.hero .num{flex:none; font-size:42.7px; font-weight:900; line-height:1.02; letter-spacing:-1.2px; color:var(--navy)}
-.hero.small .num{font-size:42.7px; line-height:1.02; letter-spacing:-1.2px}
-.hero .unit{flex:none; font-size:17px; font-weight:500; color:var(--muted)}
+.hero .num{flex:none; font-size:44px; font-weight:900; line-height:1.02; letter-spacing:-1.2px; color:var(--navy)}
+.hero.small .num{font-size:44px; line-height:1.02; letter-spacing:-1.2px}
+.hero .unit{flex:none; font-size:14px; font-weight:500; color:var(--muted)}
 .hero.small{padding-top:8px}
 .hero.small .unit{font-size:14px}
 .hero .plan{margin-inline-start:auto; font-size:13px; font-weight:500; color:var(--muted); white-space:nowrap; flex:none}
@@ -132,7 +137,7 @@ body{
 .app .name{font-size:13.5px; font-weight:500}
 .app .val{margin-inline-start:auto; font-size:12.5px; font-weight:700}
 .app .val .u{font-size:11px; font-weight:500; color:var(--muted); margin-inline-start:3px}
-.track{height:4px; border-radius:2px; background:var(--line-soft); margin-top:6px; overflow:hidden; display:flex}
+.track{height:6px; border-radius:2px; background:var(--line-soft); margin-top:6px; overflow:hidden; display:flex}
 .track i{display:block; height:100%; background:var(--blue); border-radius:2px}
 .status{display:flex; align-items:center; gap:4px; font-size:11px; font-weight:500; color:var(--muted); margin-top:2px; cursor:pointer}
 .status.always,.status.background{font-weight:700; color:var(--navy)}
@@ -152,10 +157,11 @@ body{
 .chart-head{display:flex; align-items:center}
 .chart-head h3{font-size:14px; font-weight:700; margin:0}
 .chart-head .key{margin-inline-start:auto; display:flex; align-items:center; gap:5px; font-size:11.5px; font-weight:500; color:var(--muted)}
-.bars{display:flex; align-items:flex-end; gap:1.6px; height:215px; border-bottom:1px solid var(--line); margin-top:10px}
+.bars{display:flex; align-items:flex-end; gap:2px; height:120px; border-bottom:1px solid var(--line); margin-top:10px}
 .bars i{flex:1; border-radius:2px 2px 0 0; background:var(--blue); min-width:0}
 .bars i.today{background:var(--amber)}
-.bars i.future{background:var(--seg); height:3px !important}
+.bars.tall{height:170px}
+.bars i.future{background:var(--bar-pale)}
 .axis{position:relative; height:16px; margin-top:4px}
 .axis span{position:absolute; top:2px; font-size:11px; font-weight:500; color:var(--muted); transform:translateX(50%)}
 
@@ -190,6 +196,14 @@ body{
 .srow .tile svg{width:16px; height:16px}
 .srow .t{flex:1; font-size:13.5px; font-weight:500}
 .srow .v{font-size:12.5px; font-weight:700; color:var(--muted)}
+
+/* ٤.٩ إيقاع شاشة الإعدادات من الرسم: كارت برو 63.5، الصف 63، المسافة بين الصفوف 15
+   (المسافة 78 بين قمم الصفوف)، وعنوان القسم 18 فوق و18 تحت. */
+.setwrap .topbar.inner{height:56.5px; padding:9px 16px 0}
+.setwrap .sec{padding:22px 18px 16px}
+.setwrap .sec.tight{padding-top:16px}
+.setwrap .srow{min-height:63px; margin-bottom:15px}
+.setwrap .pro{min-height:63.5px; padding:14px 16px}
 .srow .ch{color:#B7BECF; display:grid; place-items:center}
 .srow .ch svg{width:15px; height:15px}
 
@@ -376,8 +390,8 @@ input[type=range]:focus-visible { outline: 2px solid var(--blue-deep); outline-o
 .topbar.home{padding-top:16px}
 .seg.net{width:170px; margin:14px 18px 0 auto; height:38px; padding:3px}
 .seg.net button{font-size:12.5px; font-weight:700}
-.hero.home .num{font-size:68px}
-.hero.home .num.words{font-size:34px}
+.hero.home .num{font-size:44px}
+.hero.home .num.words{font-size:30px}
 .meter{height:6px; border-radius:3px; background:var(--line-soft); margin:16px 18px 0; overflow:hidden; display:flex}
 .meter i{display:block; height:100%; background:var(--blue); border-radius:3px; margin-inline-end:auto}
 .meterline{display:flex; align-items:baseline; margin:7px 18px 0; font-size:12px; font-weight:500; color:var(--muted)}

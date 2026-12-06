@@ -49,27 +49,32 @@ for el in ET.parse(REPO / "app/src/main/res/values/strings.xml").getroot():
         strings[el.get("name")] = el.text or ""
 
 # ---- fixtures ------------------------------------------------------------
+# Every fixture number is read from the app's own FakeUsage.kt. Nothing here is
+# hand-tuned: if the app changes its fixture, the web changes with it.
 fake = read(JAVA / "data/FakeUsage.kt")
 apps = [(m.group(1), float(m.group(2))) for m in re.finditer(r'AppUsage\("([^"]+)", ([\d.]+)f\)', fake)]
-raw = re.search(r"dailyPattern = listOf\((.*?)\)", fake, re.S).group(1)
-pattern = [float(v.strip().rstrip("f")) for v in raw.split(",") if v.strip()]
-total_gb = float(re.search(r"planTotalGb = totalGbOverride \?: ([\d.]+)f", fake).group(1))
+pattern = [float(v.strip().rstrip("f")) for v in
+           re.search(r"dailyPattern = listOf\((.*?)\)", fake, re.S).group(1).split(",") if v.strip()]
+days_in_cycle = int(re.search(r"val daysInCycle = (\d+)", fake).group(1))
+cycle_day = int(re.search(r"val cycleDay = (\d+)", fake).group(1))
+today_gb = float(re.search(r"day == cycleDay -> ([\d.]+)f", fake).group(1))
+other_gb = float(re.search(r"otherAppsGb = ([\d.]+)f", fake).group(1))
 used_gb = float(re.search(r"usedGb = ([\d.]+)f", fake).group(1))
+plan_gb = float(re.search(r"planTotalGb = totalGbOverride \?: ([\d.]+)f", fake).group(1))
+download_gb = float(re.search(r"downloadGb = ([\d.]+)f", fake).group(1))
+upload_gb = float(re.search(r"uploadGb = ([\d.]+)f", fake).group(1))
 
-# The mockup's bars must add up to the mockup's total, or the screen contradicts itself.
-# The pattern is trimmed to the cycle day the mockup shows (24 past days) and the largest
-# bar absorbs the rounding, so the sum is exactly the fixture total.
-# The Android fixture's bars add up to less than its own total, so the pattern is scaled
-# to the fixture total and the residual is absorbed by the largest bar. That keeps the
-# web screen self-consistent: the bars always add up to the number above them.
-cycle_day = 24
-pattern = pattern[:cycle_day]
-factor = used_gb / sum(pattern)
-pattern = [round(v * factor, 1) for v in pattern]
-drift = round(used_gb - sum(pattern), 1)
-if drift:
-    big = pattern.index(max(pattern))
-    pattern[big] = round(pattern[big] + drift, 1)
+# The series the app draws, day by day: the pattern for the days before today,
+# today's own value, and zero for the days still ahead. Same loop as FakeUsage.
+daily = []
+for day in range(1, days_in_cycle + 1):
+    if day < cycle_day:
+        gb = pattern[day - 1] if day - 1 < len(pattern) else 1.0
+    elif day == cycle_day:
+        gb = today_gb
+    else:
+        gb = 0.0
+    daily.append({"day": day, "gb": gb, "today": day == cycle_day})
 
 operators = [{"id": m.group(1), "name": m.group(2)}
              for m in re.finditer(r'Operator\("(\w+)", "([^"]+)"\)', read(JAVA / "data/PlanSettings.kt"))]
@@ -85,14 +90,15 @@ shared = {
     "fixtures": {
         "operators": operators,
         "apps": [{"label": l, "gb": v} for l, v in apps],
-        "dailyPattern": pattern,
-        "planTotalGb": total_gb,
+        "otherAppsGb": other_gb,
+        "daily": daily,
+        "daysInCycle": days_in_cycle,
+        "cycleDay": cycle_day,
+        "planTotalGb": plan_gb,
         "usedGb": used_gb,
-        # Mockup state: 30-day cycle, today is cycle day 25, so the renewal day is 12.
+        "downloadGb": download_gb,
+        "uploadGb": upload_gb,
         "renewalDay": 12,
-        "cycleDay": 25,
-        "downloadFraction": round(40.6 / 47.2, 4),
-        "wifiFactor": 0.12,
     },
 }
 
