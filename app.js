@@ -194,9 +194,10 @@
   }
 
   function topInner(title) {
+    // زر الرجوع الأول في DOM، فبيقع على الحافة الأمامية (اليمين في RTL) زي التصميم.
     return '<div class="topbar inner">' +
-      '<span class="title">' + title + '</span>' +
       '<button class="back" data-act="back" aria-label="رجوع">' + ic.back + '</button>' +
+      '<span class="title">' + title + '</span>' +
       '</div>';
   }
 
@@ -340,10 +341,10 @@
     var html = topInner('الحظر');
     html += '<div class="hero small"><div class="label">تطبيقات عليها حظر</div>' +
       '<div class="row"><span class="num">' + count + '</span><span class="unit">من ' + APPS.length + '</span></div>' +
-      '<div class="label" style="margin-top:6px">' +
+      '<div class="label" style="margin-top:2px">' +
         (count ? always + ' محظورة دائمًا · ' + bg + ' محظورة في الخلفية' : 'مفيش تطبيق عليه حظر') +
       '</div></div>';
-    html += '<div class="sec"><h2>كل التطبيقات</h2><span class="count">' + APPS.length + ' تطبيقات</span></div>';
+    html += '<div class="sec tight"><h2>كل التطبيقات</h2><span class="count">' + APPS.length + ' تطبيقات</span></div>';
     html += APPS.map(function (a) {
       var mode = state.modes[a.id] || 'allowed';
       var st = statusText(mode);
