@@ -166,7 +166,9 @@
        بيبدأ صفر. اللي اتشال هو يوتيوب المختارة مسبقًا وحد الشهر 60 جيجا. */
     limits: { scope: 'app', appId: null, appMb: 12000, monthMb: 0, threshold: 80,
               othersMb: {} },
-    perms: { usage: true, vpn: false },
+    /* الويب مش بيقدر ياخد إذن الاستخدام أصلاً، فالحالة الحقيقية هي حالة التطبيق قبل
+       الإذن: غير مسموح. لازم دي تطابق الرئيسية اللي بتقول مفيش قراءة لسه. */
+    perms: { usage: false, vpn: false },
     confirmed: false,
     updateDismissed: false,
     /* اللغة زي LanguageStore: عربي افتراضي، وإنجليزي اختيار. مفيش "اتبع النظام". */
@@ -375,10 +377,16 @@
   /* نفس بانر التطبيق (UsageAccessBanner) في حالته الحقيقية من غير إذن. من غير زرار:
      الزرار في التطبيق بيفتح إعدادات أندرويد، ومفيش حاجة يفتحها المتصفح. */
   function usageBanner() {
+    /* نفس شكل UsageAccessBanner: العنوان، و«مطلوب» على الطرف، والنص، والزرار.
+       الزرار مش بيعمل حاجة في المتصفح، ومكتوب في مكانه إنه للشكل بس. */
     return '<div class="card" style="margin:12px 18px 0;padding:14px">' +
-      '<div style="font-size:13.5px;font-weight:700;color:var(--navy)">' +
-      (SH.usage_access_title || '') + '</div>' +
-      '<div class="caption" style="margin:5px 0 0">' + (SH.usage_access_body || '') + '</div></div>';
+      '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px">' +
+      '<div style="font-size:13.5px;font-weight:700;color:var(--navy)">' + (SH.usage_access_title || '') + '</div>' +
+      '<div style="font-size:11.5px;font-weight:700;color:var(--amber-deep,#B26A00)">' +
+      (SH.usage_access_needed || '') + '</div></div>' +
+      '<div class="caption" style="margin:6px 0 10px">' + (SH.usage_access_body || '') + '</div>' +
+      '<button class="btn" data-act="usage-access">' + (SH.usage_access_action || '') + '</button>' +
+      '</div>';
   }
 
   function screenUsage() {
