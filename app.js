@@ -301,11 +301,12 @@
     }).join('');
   }
 
-  function topInner(title) {
+  function topInner(title, chip) {
     // زر الرجوع الأول في DOM، فبيقع على الحافة الأمامية (اليمين في RTL) زي التصميم.
     return '<div class="topbar inner">' +
       '<button class="back" data-act="back" aria-label="رجوع">' + ic.back + '</button>' +
       '<span class="title">' + title + '</span>' +
+      (chip || '') +
       '</div>';
   }
 
@@ -421,7 +422,7 @@
       '<span class="item"><span class="dot amber"></span><span class="lab">' + (SH.split_upload || 'رفع') + '</span><span class="val">' + gb(ul) + ' ' + unitAr('GB') + '</span></span>' +
       '</div></div>';
 
-    html += '<div class="card hchart"><div class="head"><h3>' + (SH.chart_daily_title || 'الاستهلاك اليومي') + '</h3></div>' +
+    html += '<div class="card hchart"><div class="head"><h3>' + (SH.chart_daily_title || 'الاستهلاك اليومي') + '</h3>' + '</div>' +
       '<div class="bars home">' + bars(HOME_DAILY, CHART_DAYS, TODAY) + '</div>' +
       '<div class="axis home">' + axis(CHART_DAYS) + '</div></div>';
 
@@ -598,13 +599,16 @@
       return { mbps: mbps, bytes: total, stop: s };
     }
     return {
+      /* البايتات بس. القرار كله في tick، وبيتاخد على الساعة مش على وصول الشنك: المتصفح
+         بيوصّل الداتا في دفعات، والقرار على دفعة كان بيقفل النافذة ناقصة فيطلع تقدير واطي
+         واللي بعدها عالي، فتلات تقديرات على خط ثابت بتطلع بره الـ5% ويتقال أرضية. */
       feed: function (bytes, now) {
-        if (!started) {
-          started = true; t0 = now;
-          total += bytes;
-          return null;
-        }
+        if (!started) { started = true; t0 = now; }
         total += bytes;
+        return null;
+      },
+      tick: function (now) {
+        if (!started) return null;
         var sinceStart = now - t0;
         if (!warm) {
           if (sinceStart >= (M.warmupMs || 1000) || total >= warmupBytes) {
@@ -651,7 +655,9 @@
     var done = speedState.outcome && speedState.outcome.ok ? speedState.outcome : null;
     var failed = speedState.outcome && !speedState.outcome.ok ? speedState.outcome : null;
     var dash = SH.speed_no_value || '';
-    var html = topInner(SH.settings_speedtest || 'اختبار السرعة');
+    /* بعد اختبار الشاشة بتقول إن اللي فوق آخر نتيجة، مش قراية حالية. */
+    var lastChip = done ? '<span class="lastchip">' + (SH.speed_results_title || '') + '</span>' : '';
+    var html = topInner(SH.settings_speedtest || 'اختبار السرعة', lastChip);
 
     /* القوس: 182dp، والقيمة على 82dp من أعلاه، والوحدة بعد 26dp. */
     var slot = phaseText || (done ? speedMbps(done.download) : (failed ? (SH.speed_failed || '') : (SH.speed_no_test || '')));
@@ -668,10 +674,20 @@
     /* الرفع بنقطة برتقالية، والبنج من غير نقطة، والوحدة مفتاح من التطبيق مش كلمة هنا. */
     html += '<div class="speedpair">' +
       '<span class="item"><span class="dot amber"></span><span class="lab">' + (SH.split_upload || '') +
-      '</span><b>' + (SH.speed_mbps_value || '%1$s').replace('%1$s', done ? speedMbps(done.upload) : dash) +
+      '</span><b>' + (SH.speed_mbps_value || '%1$s').replace('%1$s',
+        (done && done.upload != null) ? speedMbps(done.upload) : dash) +
       '</b></span>' +
-      '<span class="ping"><span class="lab">' + (SH.speed_stat_ping || '') + '</span><b>' +
+      '<span class="ping"><b>' +
       (SH.speed_ping_value || '%1$s').replace('%1$s', done ? speedMs(done.ping) : dash) + '</b></span></div>';
+
+    /* سقف اتوصل له والرقم لسه بيطلع: الرقم أرضية، والسطر بيقعد مع النتيجة اللي فوقه،
+       مش تحت الزر عشان ما يقراش كأنه تحذير قبل ما تبدأ. */
+    if (done && done.downloadCapped) {
+      html += '<div class="caption lastnote">' + (SH.speed_capped_note_download || '') + '</div>';
+    }
+    if (done && done.uploadCapped) {
+      html += '<div class="caption lastnote">' + (SH.speed_capped_note_upload || '') + '</div>';
+    }
 
     /* الكارت مفتوح = الزر معطّل: مفيش زرارين أساسيين على شاشة واحدة. الكارت بيظهر بعد
        الضغطة وقبل أي بايت، وبيشيل الضغط عن الزر لحد ما يتقفل. */
@@ -685,26 +701,24 @@
       var unmetered = link === 'unmetered';
       var cost = unmetered ? (SH.speed_data_cost || '') : (SH.speed_data_cost_mobile || '');
       var primary = unmetered
-        ? '<button class="btn" data-act="speed-full" style="margin:12px 0 0;width:100%">' + (SH.speed_run_full_anyway || '') + '</button>'
-        : '<button class="btn" data-act="speed-small" style="margin:12px 0 0;width:100%">' + (SH.speed_run_small || '') + '</button>';
+        ? '<button class="btn stepbtn" data-act="speed-full">' + (SH.speed_run_full_anyway || '') + '</button>'
+        : '<button class="btn stepbtn" data-act="speed-small">' + (SH.speed_run_small || '') + '</button>';
       var secondary = unmetered
         ? '<button class="linkbtn" data-act="speed-small">' + (SH.speed_run_small || '') + '</button>'
         : '<button class="linkbtn" data-act="speed-full">' + (SH.speed_run_full_anyway || '') + '</button>';
-      html += '<div class="card" style="margin:10px 18px 0;padding:14px">' +
-        '<div style="font-size:13px;line-height:20px;color:var(--navy)">' + cost + '</div>' +
+      /* الكارت خطوة مش زرار تاني: عنوان ظاهر فوقه، وإطار، والزر اللي جواه أهدى من الزر
+         اللي فتحه، فالضغطة التانية ما تحسّش كأنها نفس الضغطة. */
+      html += '<div class="stepcard">' +
+        '<div class="stepcard-h">' + (SH.perms_title || '') + '</div>' +
+        '<div class="stepcard-b">' + cost + '</div>' +
         primary + secondary +
-        '<button class="linkbtn" data-act="speed-cancel">' + (SH.speed_cancel || '') + '</button>' +
+        '<button class="linkbtn stepcard-cancel" data-act="speed-cancel">' + (SH.speed_cancel || '') + '</button>' +
         '</div>';
     }
 
     /* اختبار مكملش: الكارت بيقول السبب، ومفيش رقم بيتعرض ما اتقاسش. */
     if (failed) {
       html += '<div class="card failbox">' + (SH[failed.reason] || '') + '</div>';
-    }
-
-    /* سقف اتوصل له والرقم لسه بيطلع: الرقم أرضية، والشاشة بتقول كده. */
-    if (done && (done.downloadCapped || done.uploadCapped)) {
-      html += '<div class="caption" style="margin:10px 18px 0">' + (SH.speed_capped_note || '') + '</div>';
     }
 
     /* اللي الاختبار بياخده من النت، ومين التطبيق بيكلمه، قبل الضغط مش بعده.
@@ -778,23 +792,36 @@
         var meter = SpeedMeter(ceiling);
         var reader = res.body.getReader();
         var result = null;
+        /* ساعة كل 25 مللي: بتقرا العدّاد اللي وصل وبتاخد قرار النافذة. وصول الشنك بيعدّ
+           بايتات بس، فدفعات الشبكة مش بتتحكم في التقدير. */
+        var timer = setInterval(function () {
+          if (result) return;
+          var r = meter.tick(performance.now());
+          if (r) { result = r; try { reader.cancel(); } catch (e) {} }
+        }, 25);
+        function stopClock() { clearInterval(timer); }
         function pump() {
           if (held()) {
+            stopClock();
             try { reader.cancel(); } catch (e) {}
             throw speedChanged();
           }
+          if (result) return Promise.resolve();
           return reader.read().then(function (chunk) {
-            if (chunk.done) { result = meter.end(performance.now()); return; }
-            result = meter.feed(chunk.value.byteLength, performance.now());
-            if (result) { try { reader.cancel(); } catch (e) {} return; }
+            if (chunk.done) {
+              if (!result) { result = meter.end(performance.now()); }
+              stopClock();
+              return;
+            }
+            meter.feed(chunk.value.byteLength, performance.now());
             return pump();
           });
         }
         return pump().then(function () {
-          guard.done();
+          stopClock(); guard.done();
           if (!result || !result.bytes) throw speedRefused();
           return { mbps: result.mbps, capped: result.stop === 'CEILING', bytes: result.bytes };
-        }, function (e) { guard.done(); throw e; });
+        }, function (e) { stopClock(); guard.done(); throw e; });
       });
   }
 
@@ -860,7 +887,12 @@
     }).then(function (a) {
       if (held()) throw speedChanged();
       phase('upload');
-      return speedUpload(mode, held).then(function (u) { return { ping: a.ping, d: a.d, u: u }; });
+      /* الرفع: المتصفح بيبعت السقف كله في طلب واحد ويقيس المتوسط، فمش شايف لحظة سقف
+         يقدر يقول فيها إن الرقم أرضية. فمفيش رقم رفع معروض: شرطة زي التطبيق من غير قراءة،
+         والتنزيل والبنج مقاسين. مذكور في قايمة فروق الويب. */
+      return speedUpload(mode, held).then(function (u) {
+        return { ping: a.ping, d: a.d, u: { mbps: null, capped: false, bytes: u.bytes } };
+      });
     }).then(function (r) {
       return {
         ok: true, ping: r.ping, download: r.d.mbps, upload: r.u.mbps,
@@ -1297,12 +1329,9 @@
       (state.perms.vpn ? (SH.perms_status_allowed || 'مسموح') + ic.check : (SH.perms_status_denied || 'غير مسموح')) +
       '</span></div>' +
       '<p>' + (SH.perms_vpn_body || '') + '</p></div></div>';
-    /* إضافة ويب مقصودة: مفيش صلاحيات جهاز في المتصفح. مكانها الفراغ اللي في التصميم. */
-    html += '<div class="note perm-note">' +
-      t('في المتصفح مفيش صلاحيات جهاز، والزر بيقلّد الحالة للعرض بس.',
-        'In a browser there are no device permissions; the button only mirrors the state.') + '</div>';
+    /* صف الـ VPN للقراءة بس: المتصفح مش بيقدر يفتح شاشة موافقة النظام، فمفيش زرار
+       بيقلب حالة محدش يقدر ينفذها. مذكور في قايمة الفروق. */
     html += '<div class="perm-foot">' +
-      '<button class="btn" data-act="allow-vpn">' + (SH.perms_allow_vpn || 'السماح بـ VPN') + '</button>' +
       '<div class="perm-hint">' + (SH.perms_caption || '') + '</div></div>';
     html += '</div>';
     return html;
@@ -1337,15 +1366,7 @@
       (SH.settings_permissions_count || '%1$s من 2').replace('%1$s', granted) +
       '</span><span class="ch">' + ic.chevL + '</span></button>';
 
-    /* التطبيق مش عنده قسم تحديثات: الإشعار محاكاة ويب، فمكانه ?dev. */
-    if (DEV) {
-      html += '<div class="sec"><h2>التحديثات</h2></div>';
-      html += '<button class="srow" data-act="open-update"><span class="tile">' + ic.update +
-        '</span><span class="t">التحديث</span><span class="v">' +
-        (update.state === 'update-available' ? 'متاح <span dir="ltr">' + LATEST_VERSION + '</span>'
-          : (update.state === 'up-to-date' ? 'آخر نسخة' : 'مش معروف')) +
-        '</span><span class="ch">' + ic.chevL + '</span></button>';
-    }
+    /* التطبيق مش عنده شاشة تحديث، فمفيش قسم تحديثات هنا خالص. */
 
     html += '<div class="sec"><h2>' + (SH.settings_support_section || '') + '</h2></div>';
     html += '<button class="srow" style="margin-bottom:0"><span class="tile">' + ic.info +
@@ -1410,15 +1431,6 @@
       '</div></div>';
   }
 
-  function updateSheet() {
-    return '<div class="sheet-backdrop" data-act="sheet-close"><div class="sheet">' +
-      '<h3>فيه نسخة أحدث ' + LATEST_VERSION + '</h3>' +
-      '<p class="hint">النسخة اللي عندك ' + APP_VERSION + '. التنزيل جوه التطبيق خطوة أندرويد بس: الويب بيعرض الإشعار وبس، ومفيش تنزيل من المتصفح.</p>' +
-      '<button class="opt" data-act="dismiss-update">لاحقًا</button>' +
-      '<button class="close" data-act="sheet-close">إلغاء</button>' +
-      '</div></div>';
-  }
-
   /* LanguageDialog في التطبيق: عنوان، وبعده الاختيارين بأسمائهم من LanguageStore.labelOf،
      وعلامة صح على اللي مختار. مفيش أزرار تحت. */
   function langSheet() {
@@ -1436,7 +1448,6 @@
   function sheet(id) {
     if (id === 'cal') return calendarSheet();
     if (id === 'lang') return langSheet();
-    if (id === 'update') return updateSheet();
     return '';
   }
 
@@ -1506,22 +1517,13 @@
   function paintNote() {
     var n = document.getElementById('note');
     if (!n) return;
-    var avail = update.state === 'update-available' && !state.updateDismissed;
-    n.classList.toggle('upd', avail);
-    if (avail) {
-      n.setAttribute('data-act', 'open-update');
-      n.setAttribute('role', 'button');
-      n.setAttribute('tabindex', '0');
-      n.innerHTML = t('فيه نسخة أحدث ' + LATEST_VERSION + ' · اضغط للتحديث',
-                      'A newer version is out ' + LATEST_VERSION + ' · tap to see it') + ic.chevL;
-    } else {
-      n.removeAttribute('data-act');
-      n.removeAttribute('role');
-      n.removeAttribute('tabindex');
-      /* السطر المعتمد من المالك: جملتين، وبيقول الحقيقة اللي المستخدم شايفها. */
-      n.textContent = t('نسخة ويب · الأرقام أمثلة مش من موبايلك',
-                        'Web version · figures are examples, not from your phone');
-    }
+    /* مفيش شريط فوق الشاشة أصلاً: لا سطر بيقول إن ده ويب، ولا إشعار تحديث. */
+    n.classList.remove('upd');
+    n.removeAttribute('data-act');
+    n.removeAttribute('role');
+    n.removeAttribute('tabindex');
+    n.textContent = '';
+    n.style.display = 'none';
   }
 
   function applyLanguage() {
@@ -1537,8 +1539,12 @@
   function render(keepScroll) {
     applyLanguage();
     var r = route();
-    /* كارت البيانات حالة لحظية على شاشة السرعة بس، زي remember في التطبيق. */
-    if (r.name !== 'speed') speedState.card = false;
+    /* حالة الاختبار لحظية على شاشة السرعة بس، زي remember في التطبيق: تخرج من الشاشة
+       النتيجة تروح، فمش بترجع تلاقي رقم قديم قاعد كأنه قراية حالية. */
+    if (r.name !== 'speed' && !speedState.phase) {
+      speedState.card = false;
+      speedState.outcome = null;
+    }
     var key = r.name + '/' + (r.param || '') + '/' + (r.param2 || '');
     if (view.key !== key) beginLoad(key);
     var screen = document.getElementById('screen');
@@ -1678,11 +1684,10 @@
     }
     if (act === 'confirm-plan') { state.confirmed = true; save(); render(); return; }
 
-    if (act === 'allow-vpn') { state.perms.vpn = !state.perms.vpn; save(); render(); return; }
     if (act === 'pro') { state.proOpen = true; render(); return; }
-    if (act === 'open-update') { state.sheet = 'update'; render(); return; }
-    if (act === 'dismiss-update') { state.updateDismissed = true; save(); render(); return; }
     if (act === 'speed-run') {
+      /* التطبيق بيمسح النتيجة القديمة أول ما تدوس، فالقوس بيرجع لحالته قبل الكارت. */
+      speedState.outcome = null;
       /* التطبيق: لو مفيش نت، فشل فورًا من غير كارت. وغير كده الكارت الأول، على كل وصلة. */
       if (speedLink() === 'none') {
         speedState.outcome = { ok: false, reason: 'speed_fail_offline' };
