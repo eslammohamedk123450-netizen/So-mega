@@ -75,18 +75,21 @@
   var MONTH_TOTAL = round1(MONTH.reduce(function (a, b) { return a + b; }, 0));
 
   /* يوتيوب: مجموعه 8.4 وأعلى يوم 12 ديسمبر = 1.2 */
+  /* يوتيوب: نفس توزيع أيام الشهر (مش أرقام مخترعة)، مجموعها 8.4، وأعلى يوم 12 ديسمبر = 1.2
+     زي كارت "أعلى يوم". اليوم 12 هو القمة، والباقي بيتوزّع بنسبة أيام الشهر. */
   var YT = (function () {
-    var base = [0.22, 0.3, 0.18, 0.36, 0.24, 0.8, 0.55, 0.18, 0.26, 0.3, 0.22, 0.62,
-                0.42, 0.2, 0.16, 0.28, 0.22, 0.18, 0.24, 0.7, 0.6, 0.24, 0.18, 0.22];
-    var sum = base.reduce(function (a, b) { return a + b; }, 0);
+    var v = MONTH.map(function (x) { return x; });
+    var maxIdx = v.indexOf(Math.max.apply(null, v));
+    v[11] = v[maxIdx];          // القمة تتنقل على 12 ديسمبر
+    v[maxIdx] = MONTH[11];
+    var sum = v.reduce(function (a2, b) { return a2 + b; }, 0);
     var k = 8.4 / sum;
-    var v = base.map(function (x) { return round1(x * k); });
-    var drift = round1(8.4 - v.reduce(function (a, b) { return a + b; }, 0));
-    v[v.length - 1] = round1(v[v.length - 1] + drift);
-    v[11] = 1.2;                                   // 12 ديسمبر
-    var d2 = round1(8.4 - v.reduce(function (a, b) { return a + b; }, 0));
-    v[19] = round1(v[19] + d2);
-    return v;
+    var out = v.map(function (x) { return round1(x * k); });
+    out[11] = 1.2;
+    var drift = round1(8.4 - out.reduce(function (a2, b) { return a2 + b; }, 0));
+    var big = out.indexOf(Math.max.apply(null, out));
+    out[big] = round1(out[big] + drift);
+    return out;
   })();
 
   var OPERATORS = F.operators && F.operators.length ? F.operators : [
@@ -95,7 +98,7 @@
   ];
   var OP_LETTER = { vodafone_eg: 'ف', orange_eg: 'أ', etisalat_eg: 'ا', we_eg: 'و' };
   var PACKAGES = [
-    { gb: 15, desc: 'للاستخدام خفيف' },
+    { gb: 15, desc: 'تصلح للاستخدام خفيف' },
     { gb: 30, desc: 'الأنسب للاستخدام اليومي' },
     { gb: 60, desc: 'للمشاهدة والتحميل' },
     { gb: 120, desc: 'للاستخدام التقيل' }
@@ -139,6 +142,10 @@
   var APP_VERSION = '1.0.0 (12)';
   var LATEST_VERSION = '1.1.0 (13)';       // محاكاة: السيرفر بيقول فيه أحدث
   var update = UE ? UE.decide(APP_VERSION, LATEST_VERSION) : { state: 'invalid' };
+  // لو النسخة الجاية مش مقروءة، الحالة "مش معروف" مش "آخر نسخة": مش من حقنا نطمّن المستخدم.
+  var updateLabel = update.state === 'update-available'
+    ? 'متاح ' + LATEST_VERSION
+    : (update.state === 'up-to-date' ? 'آخر نسخة' : 'مش معروف');
 
   /* ---------- أدوات ---------- */
   function round1(n) { return Math.round(n * 10) / 10; }
@@ -409,7 +416,9 @@
     var plan = state.plan;
     var html = topInner('الباقات');
     html += '<div class="sec tight"><h2>الشركة</h2><span class="count">اختار شركتك</span></div>';
-    html += '<div class="ops">' + OPERATORS.map(function (o) {
+    var OP_ORDER = ['vodafone_eg', 'etisalat_eg', 'orange_eg', 'we_eg'];   // ترتيب التصميم
+    var orderedOps = OP_ORDER.map(function (id) { return OPERATORS.filter(function (o) { return o.id === id; })[0]; }).filter(Boolean);
+    html += '<div class="ops">' + orderedOps.map(function (o) {
       return '<button class="op" data-act="op" data-id="' + o.id + '" aria-pressed="' + (plan.operatorId === o.id) + '">' +
         '<span class="letter">' + (OP_LETTER[o.id] || o.name.charAt(0)) + '</span>' +
         '<span class="n">' + o.name + '</span>' +
