@@ -438,7 +438,7 @@
     html += '<div class="perm-intro">' +
       '<span class="logo">' + ic.wifi.replace('currentColor', '#fff') + '</span>' +
       '<h1>قبل ما نبدأ</h1>' +
-      '<p>سو ميجا محتاج إذنين منك عشان يقدر يقرا استهلاكك ويحظر التطبيقات.</p></div>';
+      '<p>سو ميجا بيطلب إذنين منك. إذن الاستخدام بيقفل قراءة الاستهلاك، وإذن الـVPN بيقفل الحظر. النسخة دي بتشتغل من غير إذن الـVPN كمان.</p></div>';
     html += '<div class="perm"><span class="tile">' + ic.bars + '</span><div class="body">' +
       '<div class="head"><h3>الوصول إلى الاستخدام</h3>' +
       '<span class="state ' + (state.perms.usage ? 'ok' : '') + '">' + (state.perms.usage ? 'مسموح ' + ic.check : 'غير مسموح') + '</span></div>' +
@@ -446,9 +446,8 @@
     html += '<div class="perm"><span class="tile">' + ic.lock + '</span><div class="body">' +
       '<div class="head"><h3>إذن الـ VPN</h3>' +
       '<span class="state ' + (state.perms.vpn ? 'ok' : '') + '">' + (state.perms.vpn ? 'مسموح ' + ic.check : 'غير مسموح') + '</span></div>' +
-      '<p>بيخلّي سو ميجا يقيس السرعة ويوقف بيانات التطبيقات اللي تحظرها. الإذن ده بيشتغل محليًا على جهازك.</p></div></div>';
+      '<p>بيخلّي سو ميجا يوقف بيانات التطبيقات اللي تحظرها. الإذن ده بيشتغل محليًا على جهازك، ومش شرط لقياس السرعة.</p></div></div>';
     html += '<button class="btn" data-act="allow-vpn">السماح بالـVPN</button>';
-    html += '<div class="caption center">مش هنقدر نكمل غير لما الإذنين يتفعّلوا</div>';
     html += '<div class="note">في المتصفح مفيش صلاحيات جهاز: الشاشة دي واجهة بس، والزر بيقلّد الحالة للعرض.</div>';
     return html;
   }
@@ -467,11 +466,11 @@
 
     html += '<div class="sec"><h2>الأذونات</h2></div>';
     html += '<button class="srow" data-act="nav" data-route="perms"><span class="tile">' + ic.lock + '</span><span class="t">أذونات التطبيق</span><span class="v">' +
-      (state.perms.usage ? 1 : 0) + ' من 2</span><span class="ch">' + ic.chevL + '</span></button>';
+      ((state.perms.usage ? 1 : 0) + (state.perms.vpn ? 1 : 0)) + ' من 2</span><span class="ch">' + ic.chevL + '</span></button>';
 
     html += '<div class="sec"><h2>التحديثات</h2></div>';
     html += '<button class="srow" data-act="open-update"><span class="tile">' + ic.update + '</span><span class="t">التحديث</span><span class="v">' +
-      (update.state === 'update-available' ? 'متاح <span dir="ltr">' + LATEST_VERSION + '</span>' : 'آخر نسخة') + '</span><span class="ch">' + ic.chevL + '</span></button>';
+      (update.state === 'update-available' ? 'متاح <span dir="ltr">' + LATEST_VERSION + '</span>' : (update.state === 'up-to-date' ? 'آخر نسخة' : 'مش معروف')) + '</span><span class="ch">' + ic.chevL + '</span></button>';
 
     html += '<div class="sec"><h2>عن التطبيق</h2></div>';
     html += '<button class="srow"><span class="tile">' + ic.info + '</span><span class="t">النسخة</span><span class="v" dir="ltr">' + APP_VERSION + '</span></button>';
