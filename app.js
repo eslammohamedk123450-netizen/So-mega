@@ -64,14 +64,21 @@
      في شاشة الحظر (9 تطبيقات، "5 من 9") وفي كارت "حدود تانية"، فبيفضلوا للشاشتين دول. */
   var APP_IDS = { 'واتساب': 'whatsapp', 'تيك توك': 'tiktok', 'يوتيوب': 'youtube',
                   'كروم': 'chrome', 'جوجل بلاي': 'play' };
+  /* أسماء التطبيقات بالإنجليزي: دي أسماء الحزم على جهاز إنجليزي (device labels)، مش نصوص
+     واجهة، ومفيش لها مصدر في التطبيق لأن التطبيق بياخدها من الجهاز نفسه. الصفحة العربي
+     بتفضل بأسماء الفيكستشر زي ما هي. */
+  var APP_EN = { whatsapp: 'WhatsApp', tiktok: 'TikTok', youtube: 'YouTube', chrome: 'Chrome',
+                 play: 'Google Play', instagram: 'Instagram', facebook: 'Facebook',
+                 telegram: 'Telegram', maps: 'Google Maps' };
   var APPS_FIX = (F.apps || []).map(function (a) {
-    return { id: APP_IDS[a.label] || a.label, name: a.label, gb: a.gb };
+    var id = APP_IDS[a.label] || a.label;
+    return { id: id, name: a.label, en: APP_EN[id] || a.label, gb: a.gb };
   });
   var APPS_EXTRA = [
-    { id: 'instagram', name: 'انستجرام', gb: 1.9 },
-    { id: 'facebook', name: 'فيسبوك', gb: 1.2 },
-    { id: 'telegram', name: 'تيليجرام', gb: 0.6 },
-    { id: 'maps', name: 'خرائط جوجل', gb: 0.4 }
+    { id: 'instagram', name: 'انستجرام', en: APP_EN.instagram, gb: 1.9 },
+    { id: 'facebook', name: 'فيسبوك', en: APP_EN.facebook, gb: 1.2 },
+    { id: 'telegram', name: 'تيليجرام', en: APP_EN.telegram, gb: 0.6 },
+    { id: 'maps', name: 'خرائط جوجل', en: APP_EN.maps, gb: 0.4 }
   ];
   var APPS = APPS_FIX.concat(APPS_EXTRA);
   var OTHER_APPS_GB = (typeof F.otherAppsGb === 'number') ? F.otherAppsGb : 4.1;
@@ -210,6 +217,8 @@
   }
   function gbShort(n) { var v = round1(n); return Number.isInteger(v) ? String(v) : v.toFixed(1); }
   function appOf(id) { return APPS.filter(function (a) { return a.id === id; })[0]; }
+  /* اسم التطبيق باللغة اللي الصفحة فيها: الإنجليزي بياخده من APP_EN، والعربي زي الفيكستشر. */
+  function appName(a) { return (isEn() && a && a.en) ? a.en : (a ? a.name : ''); }
   function planGb() { return round1(state.plan.mb / 1000); }   // 1000 ميجا = جيجا، زي مثال التصميم
   /* قيمة يوم من الشهر بالسلسلة. الأيام اللي بره اللي اترسم مالهاش قيمة. */
   function dayValue(day) {
@@ -328,7 +337,7 @@
     return '<div class="app" role="button" tabindex="0" data-act="open-app" data-id="' + a.id + '">' +
       '<span class="tile">' + appIcon(a.id) + '</span>' +
       '<div class="body">' +
-        '<div class="line1"><span class="name">' + a.name + '</span>' +
+        '<div class="line1"><span class="name">' + appName(a) + '</span>' +
         '<span class="val">' + gb(value) + '<span class="u">' + unitAr('GB') + '</span></span></div>' +
         '<div class="track"><i style="width:' + w.toFixed(1) + '%"></i></div>' +
       '</div></div>';
@@ -458,9 +467,9 @@
     var html = topInner(SH.app_detail_title || 'تطبيق واحد');
     html += '<div class="app" style="padding:14px 18px 0">' +
       '<span class="tile" style="width:34px;height:34px;border-radius:11px">' + appIcon(a.id) + '</span>' +
-      '<span style="font-size:16px;font-weight:800">' + a.name + '</span></div>';
+      '<span style="font-size:16px;font-weight:800">' + appName(a) + '</span></div>';
     html += '<div class="hero small"><div class="label">' +
-      (SH.app_detail_subtitle || 'استهلاك %1$s في %2$s').replace('%1$s', a.name).replace('%2$s', monthName()) + '</div>' +
+      (SH.app_detail_subtitle || 'استهلاك %1$s في %2$s').replace('%1$s', appName(a)).replace('%2$s', monthName()) + '</div>' +
       '<div class="row"><span class="num">' + gb(a.gb) + '</span><span class="unit">' + unitAr('GB') + '</span>' +
       '<span class="plan">' + (SH.app_detail_of_total || 'من %1$s %2$s')
         .replace('%1$s', gb(MONTH_TOTAL)).replace('%2$s', unitAr('GB')) + '</span></div></div>';
@@ -715,13 +724,13 @@
         return '<div class="app blockrow">' +
           '<span class="tile">' + appIcon(a.id) + '</span>' +
           '<div class="body">' +
-            '<div class="name">' + a.name + '</div>' +
+            '<div class="name">' + appName(a) + '</div>' +
             '<span class="status ' + st.cls + '" role="button" tabindex="0" data-act="status" data-id="' + a.id + '">' +
               st.text + ic.chevL + '</span>' +
           '</div>' +
           '<span class="size">' + gb(a.gb) + ' ' + unitAr('GB') + '</span>' +
           '<button class="switch" role="switch" aria-checked="' + on + '" data-act="toggle" data-id="' + a.id +
-            '" aria-label="' + a.name + '"><i></i></button>' +
+            '" aria-label="' + appName(a) + '"><i></i></button>' +
           '</div>';
       }).join('');
     }
@@ -763,7 +772,7 @@
       }).join('') + '</div>';
     if (!isMonth) {
       html += '<button class="picker" data-act="limit-app">' +
-        '<span class="tile">' + appIcon(app.id) + '</span><span class="n">' + app.name + '</span>' +
+        '<span class="tile">' + appIcon(app.id) + '</span><span class="n">' + appName(app) + '</span>' +
         '<span class="ch">' + ic.chevL + '</span></button>';
     } else {
       html += '<div class="card" style="margin-top:14px;padding:12px">' +
@@ -771,7 +780,7 @@
         '<div class="caption" style="margin:4px 0 0">' + (SH.limits_month_body || '') + '</div></div>';
     }
     var heroLabel = isMonth ? (SH.limits_app_month_title || 'حد الاستهلاك الشهري')
-      : (SH.limits_app_month_title_named || 'حد %1$s الشهري').replace('%1$s', app.name);
+      : (SH.limits_app_month_title_named || 'حد %1$s الشهري').replace('%1$s', appName(app));
     /* maxFor(): للتطبيق 30 جيجا ثابتة، وللشهر باقة المستخدم (1..1000). */
     var maxGb = isMonth ? Math.max(1, Math.min(1000, planGb())) : 30;
     html += '<div class="hero small" style="padding-top:12px"><div class="label">' + heroLabel + '</div>' +
@@ -810,7 +819,7 @@
         var p = lim > 0 ? Math.min(100, Math.round((a.gb / lim) * 100)) : 0;
         return '<div class="limrow">' +
           '<span class="tile">' + appIcon(id) + '</span>' +
-          '<div class="body"><div class="line1"><span class="name">' + a.name + '</span>' +
+          '<div class="body"><div class="line1"><span class="name">' + appName(a) + '</span>' +
           '<span class="val">' + (SH.limits_used_line_gb || '%1$s من %2$s')
             .replace('%1$s', gb(a.gb)).replace('%2$s', lim + ' ' + unitAr('GB')) + '</span></div>' +
           '<div class="track"><i style="width:' + p + '%"></i></div></div></div>';
