@@ -143,23 +143,28 @@
   ];
 
   /* ---------- الحالة ---------- */
-  var KEY = 'somega.web.v2';
+  var KEY = 'somega.web.v3';
+  /* اللي بيتحفظ على الجهاز زي التطبيق (الباقة، مفاتيح الحظر، الحدود، الأذونات).
+     المدى وفلتر الشبكة واليوم المخصص والشيت مش بيتحفظوا: التطبيق بيفتح على
+     الكل والشهر كل مرة، ولو الويب فتح على 38.7 الرقم مش رقم التطبيق. */
+  var SESSION_ONLY = ['range', 'customDay', 'net', 'sheet'];
   var DEFAULTS = {
     plan: { operatorId: 'vodafone_eg', mb: 60000, renewalDay: 12, pkgId: null, customName: null },
     range: 'month',
     customDay: null,
     net: 'all',
-    modes: {
-      whatsapp: 'allowed', tiktok: 'always', youtube: 'background', chrome: 'allowed',
-      play: 'always', instagram: 'allowed', facebook: 'always', telegram: 'background', maps: 'allowed'
-    },
-    limits: { appId: 'youtube', gb: 12, threshold: 80, others: { instagram: 5, chrome: 8 } },
+    /* زي BlockSettings() في التطبيق: مفيش مفتاح متسجل، فالشاشة بتفتح على صفر. */
+    modes: {},
+    limits: { scope: 'app', appId: 'youtube', gb: 12, monthGb: 60, threshold: 80,
+              others: { instagram: 5, chrome: 8 } },
     perms: { usage: true, vpn: false },
     confirmed: false,
     updateDismissed: false
   };
   var state = load();
   var savedFlash = false;
+  /* أدوات المعاينة (?tour و?state= و?dev) مش بتظهر في الشاشة العادية. */
+  var DEV = /[?&]dev(=|&|$)/.test(location.search);
   function load() {
     try {
       var raw = localStorage.getItem(KEY);
@@ -168,12 +173,20 @@
       return Object.assign(JSON.parse(JSON.stringify(DEFAULTS)), s);
     } catch (e) { return JSON.parse(JSON.stringify(DEFAULTS)); }
   }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  function save() {
+    try {
+      var out = {};
+      Object.keys(state).forEach(function (k) { if (SESSION_ONLY.indexOf(k) < 0) out[k] = state[k]; });
+      localStorage.setItem(KEY, JSON.stringify(out));
+    } catch (e) {}
+  }
 
   /* ---------- نسخة التطبيق والتحديث ---------- */
   var APP_VERSION = '1.0.0 (12)';
   var LATEST_VERSION = '1.1.0 (13)';       // محاكاة: السيرفر بيقول فيه أحدث
-  var update = UE ? UE.decide(APP_VERSION, LATEST_VERSION) : { state: 'invalid' };
+  /* إشعار التحديث محاكاة ويب (التنزيل خطوة أندرويد بس)، فمش بيظهر في الشاشة
+     العادية: ?dev هو اللي بيفتحه. */
+  var update = (DEV && UE) ? UE.decide(APP_VERSION, LATEST_VERSION) : { state: 'up-to-date' };
   // لو النسخة الجاية مش مقروءة، الحالة "مش معروف" مش "آخر نسخة": مش من حقنا نطمّن المستخدم.
   var updateLabel = update.state === 'update-available'
     ? 'متاح ' + LATEST_VERSION
@@ -394,15 +407,15 @@
   function countLabel(n, one, two, few, many) {
     if (n === 1) return one;
     if (n === 2) return two;
-    if (n >= 3 && n <= 10) return n + ' ' + few;
-    return n + ' ' + many;
+    /* اللي جاي من strings.xml فيه %1$s، والكلمة اللي بإيدنا لأ. */
+    var tpl = (n >= 3 && n <= 10) ? few : many;
+    return tpl.indexOf('%1$s') >= 0 ? tpl.replace('%1$s', n) : n + ' ' + tpl;
   }
   function pkgLabel(n) { return countLabel(n, 'باقة واحدة', 'باقتين', 'باقات', 'باقة'); }
   function appsLabel(n) {
     if (!n) return SH.count_none || 'مفيش';
-    if (n === 1) return SH.count_one_app || 'تطبيق واحد';
-    if (n === 2) return SH.count_two_apps || 'تطبيقين';
-    return (SH.count_apps || '%1$s تطبيقات').replace('%1$s', n);
+    return countLabel(n, SH.count_one_app || 'تطبيق واحد', SH.count_two_apps || 'تطبيقين',
+      SH.count_apps || '%1$s تطبيقات', SH.count_app || '%1$s تطبيق');
   }
 
   function screenApp(id) {
@@ -437,77 +450,119 @@
     return html;
   }
 
+  /* زي SpeedTestScreen: مفيش رقم متخيل. الفتحة بتقول لسه معمولش أي اختبار،
+     والزوج شرطة، والجدول هيدر وصف فاضي، والسطر اللي تحت بيقول ليه. */
   function screenSpeed() {
-    var r = 124, len = Math.PI * r, pct = 24.6 / 60;
-    var html = topInner('اختبار السرعة');
+    var html = topInner(SH.settings_speedtest || 'اختبار السرعة');
     html += '<div class="gauge">' +
       '<svg viewBox="0 0 288 168" fill="none">' +
       '<path d="M20 148a124 124 0 0 1 248 0" stroke="var(--seg)" stroke-width="13" stroke-linecap="round"/>' +
-      '<path d="M20 148a124 124 0 0 1 248 0" stroke="var(--blue)" stroke-width="13" stroke-linecap="round" ' +
-      'stroke-dasharray="' + (len * pct).toFixed(1) + ' ' + len.toFixed(1) + '"/>' +
       '</svg>' +
-      '<div class="read"><div class="v">24.6</div><div class="u">ميجابت في الثانية</div>' +
-      '<div class="when">آخر اختبار اليوم · 12:40</div></div></div>';
+      '<div class="read"><div class="nt">' + (SH.speed_no_test || 'لسه معمولش أي اختبار') + '</div>' +
+      '<div class="u">' + (SH.speed_unit || 'ميجابت في الثانية') + '</div></div></div>';
     html += '<div class="legend" style="justify-content:center;gap:26px;margin-top:14px">' +
-      '<span class="item"><span class="dot amber"></span>رفع <b>5.1</b> <span class="u">ميجابت</span></span>' +
-      '<span class="item">بنج <b>18</b> <span class="u">مللي</span></span></div>';
-    html += '<button class="btn" data-act="speed-run">' + ic.bolt + 'ابدأ الاختبار</button>';
-    html += '<div class="note">الرقم هنا محاكاة. القياس الحقيقي من المتصفح تقديري، وسيرفر الاختبار لسه سؤال مفتوح (7).</div>';
-    html += '<div class="sec"><h2>آخر النتائج</h2><span class="count">السرعة ميجابت/ث · البنج مللي ثانية</span></div>';
-    html += '<div class="table"><div class="tr th"><span class="date">التاريخ</span><span class="n">تنزيل</span><span class="n">رفع</span><span class="n">البنج</span></div>' +
-      SPEED_ROWS.map(function (r2) {
-        return '<div class="tr"><span class="date">' + r2.when + '</span>' +
-          '<span class="n">' + r2.down.toFixed(1) + '</span>' +
-          '<span class="n">' + r2.up.toFixed(1) + '</span>' +
-          '<span class="n">' + r2.ping + '</span></div>';
-      }).join('') + '</div>';
+      '<span class="item"><span class="dot amber"></span>' + (SH.split_upload || 'رفع') + ' <b>' +
+      (SH.speed_no_value || '—') + '</b> <span class="u">' + (SH.speed_mbps || 'ميجابت') + '</span></span>' +
+      '<span class="item">' + (SH.speed_stat_ping || 'بنج') + ' <b>' + (SH.speed_no_value || '—') +
+      '</b> <span class="u">' + (SH.speed_ping_unit || 'ملي') + '</span></span></div>';
+    html += '<button class="btn" data-act="speed-run">' + ic.bolt + (SH.speed_start || 'ابدأ الاختبار') + '</button>';
+    html += '<div class="note">' + (SH.speed_needs_url || '') + '</div>';
+    html += '<div class="sec"><h2>' + (SH.speed_results_title || 'آخر النتائج') + '</h2>' +
+      '<span class="count">' + (SH.speed_results_trailing || '') + '</span></div>';
+    html += '<div class="table"><div class="tr th"><span class="date">' + (SH.speed_col_date || 'التاريخ') +
+      '</span><span class="n">' + (SH.speed_unit_short || 'ميجابت/ث') + '</span>' +
+      '<span class="n">' + (SH.speed_col_ping || 'البنج') + '</span></div>' +
+      '<div class="tr"><span class="date">' + (SH.speed_table_empty || 'مفيش نتائج محفوظة') + '</span>' +
+      '<span class="n">' + (SH.speed_no_value || '—') + '</span><span class="n">' + (SH.speed_no_value || '—') + '</span></div></div>';
+    html += '<div class="caption" style="margin:14px 18px 0">' + (SH.speed_footer || '') + '</div>';
     return html;
   }
 
+  /* زي BlockScreen.kt: العدّاد هو عدد المفاتيح اللي على "محظور"، والسطر تحته
+     بيقسّمه على الوضعين، والاتنين من نفس الخريطة. التطبيق مش بيرسم فوتر تحت
+     القايمة، فمفيش فوتر هنا كمان. كارت برو (محاكاة) موجود في التطبيق في نسخة
+     الديبج بس، فهو هنا ورا ?dev. */
   function screenBlock() {
+    var apps = APPS;
     var count = blockCount();
     var always = modeCount('always'), bg = modeCount('background');
-    var html = topInner('الحظر');
-    html += '<div class="hero small"><div class="label">تطبيقات عليها حظر</div>' +
-      '<div class="row"><span class="num">' + count + '</span><span class="unit">من ' + APPS.length + '</span></div>' +
-      '<div class="label" style="margin-top:2px">' +
-        (count ? always + ' محظورة دائمًا · ' + bg + ' محظورة في الخلفية' : 'مفيش تطبيق عليه حظر') +
-      '</div></div>';
-    html += '<div class="sec tight"><h2>كل التطبيقات</h2><span class="count">' + APPS.length + ' تطبيقات</span></div>';
-    html += APPS.map(function (a) {
-      var mode = state.modes[a.id] || 'allowed';
-      var st = statusText(mode);
-      var on = mode !== 'allowed';
-      return '<div class="app blockrow">' +
-        '<span class="tile">' + appIcon(a.id) + '</span>' +
-        '<div class="body">' +
-          '<div class="line1"><span class="name">' + a.name + '</span>' +
-          '<span class="val">' + gb(a.gb) + '<span class="u">جيجا</span></span></div>' +
-          '<span class="status ' + st.cls + '" role="button" tabindex="0" data-act="status" data-id="' + a.id + '">' + st.text + ic.chevL + '</span>' +
-        '</div>' +
-        '<button class="switch" role="switch" aria-checked="' + on + '" data-act="toggle" data-id="' + a.id + '" aria-label="' + a.name + '"><i></i></button>' +
+    var split = [];
+    if (always > 0) split.push((SH.block_split_always || '%1$s محظورة دائمًا').replace('%1$s', always));
+    if (bg > 0) split.push((SH.block_split_background || '%1$s محظورة في الخلفية').replace('%1$s', bg));
+    var html = topInner(SH.block_title || 'الحظر');
+    html += '<div class="blockintro">' + (SH.block_blocked_section || 'تطبيقات عليها حظر') + '</div>';
+    html += '<div class="blockhero"><span class="num">' + count + '</span>' +
+      (apps.length ? '<span class="cnt">' + (SH.block_trailing_count || 'من %1$s').replace('%1$s', apps.length) + '</span>' : '') +
+      '</div>';
+    html += '<div class="blocksub">' +
+      (count === 0 ? (SH.block_none_blocked || 'مفيش تطبيق عليه حظر') : split.join(' · ')) + '</div>';
+    html += '<div class="sec tight"><h2>' + (SH.all_apps_title || 'كل التطبيقات') + '</h2>' +
+      '<span class="count">' + appsLabel(apps.length) + '</span></div>';
+    if (!apps.length) {
+      html += '<div class="blockempty">' +
+        (state.perms.usage ? (SH.block_empty_no_usage || '') : (SH.block_empty_no_permission || '')) + '</div>';
+    } else {
+      html += apps.map(function (a) {
+        var mode = state.modes[a.id] || 'allowed';
+        var st = statusText(mode);
+        var on = mode !== 'allowed';
+        return '<div class="app blockrow">' +
+          '<span class="tile">' + appIcon(a.id) + '</span>' +
+          '<div class="body">' +
+            '<div class="name">' + a.name + '</div>' +
+            '<span class="status ' + st.cls + '" role="button" tabindex="0" data-act="status" data-id="' + a.id + '">' +
+              st.text + ic.chevL + '</span>' +
+          '</div>' +
+          '<span class="size">' + gb(a.gb) + ' جيجا</span>' +
+          '<button class="switch" role="switch" aria-checked="' + on + '" data-act="toggle" data-id="' + a.id +
+            '" aria-label="' + a.name + '"><i></i></button>' +
+          '</div>';
+      }).join('');
+    }
+    if (DEV) {
+      html += '<div class="card" style="margin:20px 18px 0;padding:14px">' +
+        '<div style="font-size:13.5px;font-weight:700;color:var(--navy)">' + (SH.block_pro_title || 'برو (محاكاة)') + '</div>' +
+        '<div class="caption" style="margin:4px 0 0">' + (SH.block_pro_sim_note || '') + '</div>' +
+        '<div class="devrow"><span>' + (SH.block_pro_switch || 'برو مفعّل') + '</span>' +
+        '<button class="switch" role="switch" aria-checked="' + !!state.proOn + '" data-act="pro-toggle"><i></i></button></div>' +
+        '<div class="devrow"><span>' + (SH.block_expired_switch || 'الاشتراك منتهي (محاكاة)') + '</span>' +
+        '<button class="switch" role="switch" aria-checked="' + !!state.expiredOn + '" data-act="expired-toggle"><i></i></button></div>' +
         '</div>';
-    }).join('');
-    html += '<div class="note" style="margin-top:6px;padding:8px 12px">المفاتيح بتتحفظ على الجهاز بس. النسخة دي مفيش فيها كود حظر حقيقي.</div>';
+    }
     return html;
   }
 
   function screenLimits() {
     var L = state.limits;
     var app = appOf(L.appId) || APPS[2];
-    var used = app.gb;
-    var limit = L.gb;
+    var used = L.scope === 'month' ? round1(F.usedGb || app.gb) : app.gb;
+    var limit = L.scope === 'month' ? L.monthGb : L.gb;
     var pct = limit > 0 ? Math.round((used / limit) * 100) : 0;
     var html = topInner('الحدود');
-    html += '<div class="seg"><button aria-pressed="true">تطبيق</button>' +
-      '<button disabled aria-disabled="true" title="حد لكل تطبيق بس في النسخة دي">للشهر</button></div>';
-    html += '<button class="picker" data-act="limit-app">' +
-      '<span class="tile">' + appIcon(app.id) + '</span><span class="n">' + app.name + '</span>' +
-      '<span class="ch">' + ic.chevL + '</span></button>';
-    html += '<div class="hero small" style="padding-top:12px"><div class="label">حد ' + app.name + ' الشهري</div>' +
+    var isMonth = L.scope === 'month';
+    html += '<div class="seg">' +
+      [['app', SH.limits_scope_app || 'تطبيق'], ['month', SH.limits_scope_month || 'للشهر']].map(function (o) {
+        return '<button data-act="limit-scope" data-v="' + o[0] + '" aria-pressed="' +
+          ((isMonth ? 'month' : 'app') === o[0]) + '">' + o[1] + '</button>';
+      }).join('') + '</div>';
+    if (!isMonth) {
+      html += '<button class="picker" data-act="limit-app">' +
+        '<span class="tile">' + appIcon(app.id) + '</span><span class="n">' + app.name + '</span>' +
+        '<span class="ch">' + ic.chevL + '</span></button>';
+    } else {
+      html += '<div class="card" style="margin-top:14px;padding:12px">' +
+        '<div style="font-size:12.5px;font-weight:500;color:var(--navy)">' + (SH.limits_month_title || '') + '</div>' +
+        '<div class="caption" style="margin:4px 0 0">' + (SH.limits_month_body || '') + '</div></div>';
+    }
+    var heroLabel = isMonth ? (SH.limits_app_month_title || 'حد الاستهلاك الشهري')
+      : (SH.limits_app_month_title_named || 'حد %1$s الشهري').replace('%1$s', app.name);
+    /* maxFor(): للتطبيق 30 جيجا ثابتة، وللشهر باقة المستخدم (1..1000). */
+    var maxGb = isMonth ? Math.max(1, Math.min(1000, planGb())) : 30;
+    html += '<div class="hero small" style="padding-top:12px"><div class="label">' + heroLabel + '</div>' +
       '<div class="row"><span class="num">' + limit + '</span><span class="unit">جيجا</span></div></div>';
-    html += '<div class="slider-wrap" style="margin-top:10px"><input type="range" min="0" max="30" step="1" value="' + limit + '" data-act="limit-slider" id="limitSlider">' +
-      '<div class="marks"><span>0</span><span>15</span><span>30</span></div></div>';
+    html += '<div class="slider-wrap" style="margin-top:10px"><input type="range" min="0" max="' + maxGb +
+      '" step="1" value="' + limit + '" data-act="limit-slider" id="limitSlider">' +
+      '<div class="marks"><span>0</span><span>' + Math.round(maxGb / 2) + '</span><span>' + maxGb + '</span></div></div>';
     html += '<div class="label" style="margin:12px 18px 0;font-size:12.5px;font-weight:500;color:var(--muted)">تنبيه قبل ما الحد يخلص</div>';
     html += '<div class="seg small">' + [70, 80, 90].map(function (t) {
       return '<button data-act="threshold" data-v="' + t + '" aria-pressed="' + (L.threshold === t) + '">' + t + '%</button>';
@@ -765,54 +820,77 @@
     var html = '<div class="permwrap">';
     html += '<div class="perm-intro">' +
       '<span class="logo">' + ic.wifi.replace('currentColor', '#fff') + '</span>' +
-      '<h1>قبل ما نبدأ</h1>' +
-      '<p>سو ميجا محتاج إذنين منك عشان يقدر يقرا استهلاكك ويحظر التطبيقات.</p></div>';
+      '<h1>' + (SH.perms_title || 'قبل ما نبدأ') + '</h1>' +
+      '<p>' + (SH.perms_body || '') + '</p></div>';
     html += '<div class="perm"><span class="tile">' + ic.bars + '</span><div class="body">' +
-      '<div class="head"><h3>الوصول إلى الاستخدام</h3>' +
-      '<span class="state ' + (state.perms.usage ? 'ok' : '') + '">' + (state.perms.usage ? 'مسموح ' + ic.check : 'غير مسموح') + '</span></div>' +
-      '<p>بيخلّي سو ميجا يعرف كل تطبيق استهلك كام، من غير ما يشوف محتوى أي حاجة.</p></div></div>';
+      '<div class="head"><h3>' + (SH.perms_usage_title || '') + '</h3>' +
+      '<span class="state ' + (state.perms.usage ? 'ok' : '') + '">' +
+      (state.perms.usage ? (SH.perms_status_allowed || 'مسموح') + ic.check : (SH.perms_status_denied || 'غير مسموح')) +
+      '</span></div>' +
+      '<p>' + (SH.perms_usage_body || '') + '</p></div></div>';
     html += '<div class="perm"><span class="tile">' + ic.lock + '</span><div class="body">' +
-      '<div class="head"><h3>إذن الـ VPN</h3>' +
-      '<span class="state ' + (state.perms.vpn ? 'ok' : '') + '">' + (state.perms.vpn ? 'مسموح ' + ic.check : 'غير مسموح') + '</span></div>' +
-      '<p>بيخلّي سو ميجا يقيس السرعة ويوقف بيانات التطبيقات اللي تحظرها. الإذن ده بيشتغل محليًا على جهازك.</p></div></div>';
+      '<div class="head"><h3>' + (SH.perms_vpn_title || '') + '</h3>' +
+      '<span class="state ' + (state.perms.vpn ? 'ok' : '') + '">' +
+      (state.perms.vpn ? (SH.perms_status_allowed || 'مسموح') + ic.check : (SH.perms_status_denied || 'غير مسموح')) +
+      '</span></div>' +
+      '<p>' + (SH.perms_vpn_body || '') + '</p></div></div>';
     /* إضافة ويب مقصودة: مفيش صلاحيات جهاز في المتصفح. مكانها الفراغ اللي في التصميم. */
     html += '<div class="note perm-note">في المتصفح مفيش صلاحيات جهاز، والزر بيقلّد الحالة للعرض بس.</div>';
     html += '<div class="perm-foot">' +
-      '<button class="btn" data-act="allow-vpn">السماح بالـVPN</button>' +
-      '<div class="perm-hint">مش هنقدر نكمل غير لما الإذنين يتفعّلوا</div></div>';
+      '<button class="btn" data-act="allow-vpn">' + (SH.perms_allow_vpn || 'السماح بـ VPN') + '</button>' +
+      '<div class="perm-hint">' + (SH.perms_caption || '') + '</div></div>';
     html += '</div>';
     return html;
   }
 
   function screenSettings() {
-    var html = '<div class="setwrap">' + topInner('الإعدادات');
-    html += '<div class="sec tight"><h2>الحساب</h2></div>';
+    var granted = (state.perms.usage ? 1 : 0) + (state.perms.vpn ? 1 : 0);
+    var html = '<div class="setwrap">' + topInner(SH.settings_title || 'الإعدادات');
+    html += '<div class="sec tight"><h2>' + (SH.settings_account_section || 'الحساب') + '</h2></div>';
     html += '<button class="pro" data-act="pro">' +
       '<span class="tile">' + ic.star + '</span>' +
-      '<span style="flex:1"><h3>سو ميجا برو</h3><p>ميزات إضافية للحساب</p></span>' +
+      '<span style="flex:1"><h3>' + (SH.settings_pro_title || 'سو ميجا برو') + '</h3>' +
+      '<p>' + (SH.settings_pro_subtitle || '') + '</p></span>' +
       '<span class="ch">' + ic.chevL + '</span></button>';
 
-    html += '<div class="sec"><h2>التفضيلات</h2></div>';
-    html += '<button class="srow"><span class="tile">' + ic.globe + '</span><span class="t">اللغة</span><span class="v">العربية</span><span class="ch">' + ic.chevL + '</span></button>';
-    html += '<button class="srow"><span class="tile">' + ic.moon + '</span><span class="t">المظهر</span><span class="v">فاتح</span><span class="ch">' + ic.chevL + '</span></button>';
-    html += '<button class="srow" data-act="nav" data-route="speed"><span class="tile">' + ic.speed + '</span><span class="t">اختبار السرعة</span><span class="ch">' + ic.chevL + '</span></button>';
+    html += '<div class="sec"><h2>' + (SH.settings_prefs_section || 'التفضيلات') + '</h2></div>';
+    html += '<button class="srow"><span class="tile">' + ic.globe + '</span><span class="t">' +
+      (SH.settings_language || 'اللغة') + '</span><span class="v">' + (SH.settings_language_value || 'العربية') +
+      '</span><span class="ch">' + ic.chevL + '</span></button>';
+    html += '<button class="srow"><span class="tile">' + ic.moon + '</span><span class="t">' +
+      (SH.settings_theme || 'المظهر') + '</span><span class="v">' + (SH.settings_theme_light || 'فاتح') +
+      '</span><span class="ch">' + ic.chevL + '</span></button>';
+    /* صف اختبار السرعة في التطبيق قيمته سرعة الوحدة، مش فاضي. */
+    html += '<button class="srow" data-act="nav" data-route="speed"><span class="tile">' + ic.speed +
+      '</span><span class="t">' + (SH.settings_speedtest || 'اختبار السرعة') + '</span><span class="v">' +
+      (SH.speed_unit_short || 'ميجابت/ث') + '</span><span class="ch">' + ic.chevL + '</span></button>';
 
-    html += '<div class="sec"><h2>الأذونات</h2></div>';
-    html += '<button class="srow" data-act="nav" data-route="perms"><span class="tile">' + ic.lock + '</span><span class="t">أذونات التطبيق</span><span class="v">' +
-      ((state.perms.usage ? 1 : 0) + (state.perms.vpn ? 1 : 0)) + ' من 2</span><span class="ch">' + ic.chevL + '</span></button>';
+    html += '<div class="sec"><h2>' + (SH.settings_permissions_title || 'الصلاحيات') + '</h2></div>';
+    html += '<button class="srow" data-act="nav" data-route="perms"><span class="tile">' + ic.lock +
+      '</span><span class="t">' + (SH.settings_permissions_row || 'أذونات التطبيق') + '</span><span class="v">' +
+      (SH.settings_permissions_count || '%1$s من 2').replace('%1$s', granted) +
+      '</span><span class="ch">' + ic.chevL + '</span></button>';
 
-    html += '<div class="sec"><h2>التحديثات</h2></div>';
-    html += '<button class="srow" data-act="open-update"><span class="tile">' + ic.update + '</span><span class="t">التحديث</span><span class="v">' +
-      (update.state === 'update-available' ? 'متاح <span dir="ltr">' + LATEST_VERSION + '</span>' : (update.state === 'up-to-date' ? 'آخر نسخة' : 'مش معروف')) + '</span><span class="ch">' + ic.chevL + '</span></button>';
+    /* التطبيق مش عنده قسم تحديثات: الإشعار محاكاة ويب، فمكانه ?dev. */
+    if (DEV) {
+      html += '<div class="sec"><h2>التحديثات</h2></div>';
+      html += '<button class="srow" data-act="open-update"><span class="tile">' + ic.update +
+        '</span><span class="t">التحديث</span><span class="v">' +
+        (update.state === 'update-available' ? 'متاح <span dir="ltr">' + LATEST_VERSION + '</span>'
+          : (update.state === 'up-to-date' ? 'آخر نسخة' : 'مش معروف')) +
+        '</span><span class="ch">' + ic.chevL + '</span></button>';
+    }
 
-    html += '<div class="sec"><h2>عن التطبيق</h2></div>';
-    html += '<button class="srow" style="margin-bottom:0"><span class="tile">' + ic.info + '</span><span class="t">النسخة</span><span class="v" dir="ltr">' + APP_VERSION + '</span></button>';
+    html += '<div class="sec"><h2>' + (SH.settings_about_section || 'عن التطبيق') + '</h2></div>';
+    html += '<button class="srow" style="margin-bottom:0"><span class="tile">' + ic.info +
+      '</span><span class="t">' + (SH.settings_version_row || 'النسخة') + '</span><span class="v" dir="ltr">' +
+      APP_VERSION + '</span></button>';
 
-    html += '<div class="foot" style="margin-top:7px"><span class="logo">' + ic.wifi.replace('currentColor', '#fff') + '</span>من تطوير شركة سولي تكنولوجي</div>';
+    html += '<div class="foot" style="margin-top:7px"><span class="logo">' +
+      ic.wifi.replace('currentColor', '#fff') + '</span>' + (SH.settings_credit || '') + '</div>';
     return html + '</div>';
   }
 
-  /* ---------- الشيت (اختيار وضع الحظر) ---------- */
   function rangeSheet() {
     var presets = [['hour', 'آخر ساعة'], ['day', 'اليوم'], ['yesterday', 'أمس'], ['week', 'آخر أسبوع'], ['month', 'الشهر كامل'], ['custom', 'مخصص']];
     var days = '';
@@ -992,7 +1070,15 @@
       state.modes[id] = cur === 'allowed' ? 'always' : 'allowed';
       save(); render(); return;
     }
-    if (act === 'status') { state.sheet = el.dataset.id; render(); return; }
+    if (act === 'status') {
+      /* زي nextMode(): دائمًا ← في الخلفية ← مسموح ← دائمًا. التطبيق بيلف، مش بيفتح شيت. */
+      var mid = el.dataset.id;
+      var m0 = state.modes[mid] || 'allowed';
+      state.modes[mid] = m0 === 'always' ? 'background' : (m0 === 'background' ? 'allowed' : 'always');
+      save(); render(); return;
+    }
+    if (act === 'pro-toggle') { state.proOn = !state.proOn; save(); render(); return; }
+    if (act === 'expired-toggle') { state.expiredOn = !state.expiredOn; save(); render(); return; }
     if (act === 'sheet-close') {
       if (e.target.closest('.sheet') && !e.target.closest('[data-act="sheet-close"]')) return;
       state.sheet = null; render(); return;
@@ -1002,6 +1088,7 @@
     }
 
     if (act === 'limit-slider') return;
+    if (act === 'limit-scope') { state.limits.scope = el.dataset.v; save(); render(); return; }
     if (act === 'threshold') { state.limits.threshold = Number(el.dataset.v); save(); render(); return; }
     if (act === 'save-limit') { savedFlash = true; render(); setTimeout(function () { savedFlash = false; render(); }, 2500); return; }
     if (act === 'limit-app') {
@@ -1045,19 +1132,21 @@
   document.addEventListener('input', function (e) {
     var el = e.target;
     if (el.dataset && el.dataset.act === 'limit-slider') {
-      state.limits.gb = Number(el.value);
+      var isMonth = state.limits.scope === 'month';
+      if (isMonth) state.limits.monthGb = Number(el.value); else state.limits.gb = Number(el.value);
+      var lim = isMonth ? state.limits.monthGb : state.limits.gb;
       paintSlider(el);
-      var used = (appOf(state.limits.appId) || APPS[2]).gb;
-      var pct = Math.round((used / state.limits.gb) * 100);
+      var used = isMonth ? round1(F.usedGb || 0) : (appOf(state.limits.appId) || APPS[2]).gb;
+      var pct = lim > 0 ? Math.round((used / lim) * 100) : 0;
       var card = el.closest('.screen').querySelector('.used');
       if (card) {
         card.querySelector('.pct').textContent = pct + '%';
         card.querySelector('.track i').style.width = Math.min(100, pct) + '%';
-        card.querySelector('.foot .now').textContent = gb(used) + ' من ' + state.limits.gb + ' جيجا';
-        card.querySelector('.foot .left').textContent = 'متبقي ' + gb(Math.max(0, state.limits.gb - used)) + ' جيجا';
+        card.querySelector('.foot .now').textContent = gb(used) + ' من ' + lim + ' جيجا';
+        card.querySelector('.foot .left').textContent = 'متبقي ' + gb(Math.max(0, lim - used)) + ' جيجا';
       }
       var heroNum = el.closest('.screen').querySelector('.hero .num');
-      if (heroNum) heroNum.textContent = state.limits.gb;
+      if (heroNum) heroNum.textContent = lim;
       save();
       return;
     }
