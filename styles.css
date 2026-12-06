@@ -106,7 +106,7 @@ body{
 .legend{display:flex; justify-content:space-between; margin:10px 18px 0; font-size:12.5px; font-weight:500; color:var(--muted)}
 .legend .item{display:flex; align-items:center; gap:6px}
 .legend b{font-size:13.5px; font-weight:800; color:var(--navy)}
-.legend .u{font-size:11px; font-weight:500; color:var(--muted)}
+.legend .u{font-size:11.5px; font-weight:500; color:var(--muted)}
 .dot{width:7px; height:7px; border-radius:50%; display:inline-block}
 .dot.blue{background:var(--blue)} .dot.amber{background:var(--amber)} .dot.soft{background:var(--blue-soft)}
 
@@ -119,7 +119,7 @@ body{
 .hero .unit{flex:none; font-size:14px; font-weight:500; color:var(--muted)}
 .hero.small{padding-top:8px}
 .hero.small .unit{font-size:14px}
-.hero .plan{margin-inline-start:auto; font-size:13px; font-weight:500; color:var(--muted); white-space:nowrap; flex:none}
+.hero .plan{margin-inline-start:auto; font-size:12.5px; font-weight:500; color:var(--muted); white-space:nowrap; flex:none}
 
 /* عنوان قسم ٤.٢٠ */
 .sec{display:flex; align-items:baseline; padding:16px 18px 6px}
@@ -139,7 +139,7 @@ body{
 .app .val .u{font-size:11px; font-weight:500; color:var(--muted); margin-inline-start:3px}
 .track{height:6px; border-radius:2px; background:var(--line-soft); margin-top:6px; overflow:hidden; display:flex}
 .track i{display:block; height:100%; background:var(--blue); border-radius:2px}
-.status{display:flex; align-items:center; gap:4px; font-size:11px; font-weight:500; color:var(--muted); margin-top:2px; cursor:pointer}
+.status{display:flex; align-items:center; gap:4px; font-size:11.5px; font-weight:500; color:var(--muted); margin-top:2px; cursor:pointer}
 .status.always,.status.background{font-weight:700; color:var(--navy)}
 .status svg{width:11px; height:11px; opacity:.45}
 
@@ -163,20 +163,20 @@ body{
 .bars.tall{height:170px}
 .bars i.future{background:var(--bar-pale)}
 .axis{position:relative; height:16px; margin-top:4px}
-.axis span{position:absolute; top:2px; font-size:11px; font-weight:500; color:var(--muted); transform:translateX(50%)}
+.axis span{position:absolute; top:2px; font-size:11.5px; font-weight:500; color:var(--muted); transform:translateX(50%)}
 
 /* كارت أعلى يوم */
 .topday{display:flex; align-items:center; gap:12px; padding:14px}
 .topday .tile{width:36px; height:36px; border-radius:12px; background:var(--tile)}
 .topday .tile svg{width:18px; height:18px; color:var(--blue-deep)}
 .topday .txt{font-size:13.5px; font-weight:700}
-.topday .meta{margin-inline-start:auto; font-size:12px; font-weight:500; color:var(--muted)}
+.topday .meta{margin-inline-start:auto; font-size:12.5px; font-weight:500; color:var(--muted)}
 
 /* كارت موبايل وواي فاي */
 .mw{padding:12px 13px 13px}
 .mw .head{display:flex; align-items:baseline}
-.mw .head h3{font-size:14px; font-weight:700; margin:0}
-.mw .head .cap{margin-inline-start:auto; font-size:11.5px; font-weight:500; color:var(--muted)}
+.mw .head h3{font-size:13.5px; font-weight:700; margin:0}
+.mw .head .cap{margin-inline-start:auto; font-size:12.5px; font-weight:500; color:var(--muted)}
 .mw .bar{height:10px; border-radius:5px; background:var(--line-soft); display:flex; overflow:hidden; margin-top:10px}
 .mw .bar .m{background:var(--blue)} .mw .bar .w{background:var(--blue-soft)}
 .mw .legend{margin:10px 0 0}
@@ -194,8 +194,8 @@ body{
 .srow{display:flex; align-items:center; gap:10px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:0 14px; min-height:58px; margin:0 18px 10px; width:calc(100% - 36px); font-family:inherit; text-align:start; cursor:pointer}
 .srow .tile{width:32px; height:32px; border-radius:10px; background:var(--tile); border:0; color:var(--blue-deep)}
 .srow .tile svg{width:16px; height:16px}
-.srow .t{flex:1; font-size:13.5px; font-weight:500}
-.srow .v{font-size:12.5px; font-weight:700; color:var(--muted)}
+.srow .t{flex:1; font-size:12.5px; font-weight:500}
+.srow .v{font-size:13px; font-weight:700; color:var(--muted)}
 
 /* ٤.٩ إيقاع شاشة الإعدادات من الرسم: كارت برو 63.5، الصف 63، المسافة بين الصفوف 15
    (المسافة 78 بين قمم الصفوف)، وعنوان القسم 18 فوق و18 تحت. */
@@ -221,7 +221,7 @@ body{
 .pkg{display:flex; align-items:center; gap:10px; border:1px solid var(--line); border-radius:14px; background:var(--card); padding:12px 14px; margin:0 18px 9px; cursor:pointer; font-family:inherit; text-align:start; width:calc(100% - 36px)}
 .pkg .body{flex:1}
 .pkg .n{display:block; font-size:13.5px; font-weight:700}
-.pkg .d{display:block; font-size:11px; font-weight:500; color:var(--muted); margin-top:2px}
+.pkg .d{display:block; font-size:11.5px; font-weight:500; color:var(--muted); margin-top:2px}
 .radio{width:20px; height:20px; border-radius:50%; border:2px solid #D6DCEA; flex:none; display:grid; place-items:center; color:#fff}
 .radio svg{width:11px; height:11px; display:none}
 .pkg[aria-pressed="true"]{border-color:var(--blue); box-shadow:inset 0 0 0 1px var(--blue)}
@@ -232,8 +232,8 @@ body{
 .fam{display:flex; align-items:center; gap:10px; border:1px solid var(--line); border-radius:14px; background:var(--card); padding:12px 14px; margin:0 18px 9px; cursor:pointer; font-family:inherit; text-align:start; width:calc(100% - 36px)}
 .fam .body{flex:1; min-width:0}
 .fam .n{display:block; font-size:13.5px; font-weight:700}
-.fam .d{display:block; font-size:11px; font-weight:500; color:var(--muted); margin-top:2px}
-.fam .cnt{font-size:11px; font-weight:700; color:var(--muted); flex:none}
+.fam .d{display:block; font-size:11.5px; font-weight:500; color:var(--muted); margin-top:2px}
+.fam .cnt{font-size:11.5px; font-weight:700; color:var(--muted); flex:none}
 .fam .ch{color:#C3CADB; display:grid; place-items:center; flex:none}
 .fam .ch svg{width:15px; height:15px}
 .pkg .d.apps{color:var(--blue-deep); font-weight:600; margin-top:3px}
@@ -258,7 +258,7 @@ body{
 .field{display:flex; align-items:center; height:54px; border-radius:14px; border:1.5px solid var(--blue); box-shadow:0 0 0 3px rgba(77,107,254,.10); background:var(--card); margin:0 18px; padding:0 14px}
 .field input{border:0; background:none; flex:1; font-family:inherit; font-size:22px; font-weight:800; letter-spacing:.5px; color:var(--navy); text-align:start; font-variant-numeric:tabular-nums; min-width:0}
 .field .u{font-size:12px; font-weight:500; color:var(--muted)}
-.caption{font-size:11px; font-weight:500; color:var(--muted); margin:8px 18px 0}
+.caption{font-size:11.5px; font-weight:500; color:var(--muted); margin:8px 18px 0}
 .caption.center{text-align:center}
 
 /* ٤.٩ الزر الأساسي */
@@ -272,7 +272,7 @@ body{
 input[type=range]{-webkit-appearance:none; appearance:none; width:100%; height:6px; border-radius:3px; background:var(--line); margin:0}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:24px; height:24px; border-radius:50%; background:#fff; border:2.5px solid var(--blue); cursor:pointer}
 input[type=range]::-moz-range-thumb{width:24px; height:24px; border-radius:50%; background:#fff; border:2.5px solid var(--blue); cursor:pointer}
-.marks{display:flex; justify-content:space-between; margin-top:8px; font-size:11px; font-weight:500; color:var(--muted)}
+.marks{display:flex; justify-content:space-between; margin-top:8px; font-size:11.5px; font-weight:500; color:var(--muted)}
 
 /* ٤.١٣ العداد */
 .gauge{width:288px; height:168px; margin:22px auto 0; position:relative; display:flex; align-items:flex-end; justify-content:center}
@@ -286,10 +286,10 @@ input[type=range]::-moz-range-thumb{width:24px; height:24px; border-radius:50%; 
 .table{background:var(--card); border:1px solid var(--line); border-radius:16px; margin:0 18px; padding:4px 14px 6px}
 .tr{display:flex; align-items:center; padding:11px 0; border-bottom:1px solid #F0F3FA}
 .tr:last-child{border-bottom:0}
-.tr .date{flex:1; font-size:12px; font-weight:500; color:var(--muted)}
+.tr .date{flex:1; font-size:12.5px; font-weight:500; color:var(--muted)}
 .tr .n{width:66px; text-align:center; font-size:12.5px; font-weight:700}
-.tr.th .n{width:66px; font-size:11px; font-weight:500; color:var(--muted)}
-.tr.th .date{font-size:11px; font-weight:500; color:var(--muted)}
+.tr.th .n{width:66px; font-size:11.5px; font-weight:500; color:var(--muted)}
+.tr.th .date{font-size:11.5px; font-weight:500; color:var(--muted)}
 
 /* ٤.١٧ كارت الصلاحية */
 .permwrap{display:flex; flex-direction:column; min-height:100%; padding:0 18px}
@@ -421,3 +421,32 @@ input[type=range]:focus-visible { outline: 2px solid var(--blue-deep); outline-o
 .rangecal{display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin:4px 0 10px}
 .rangecal button{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px 0; font-family:inherit; font-size:12px; font-weight:700; cursor:pointer}
 .rangecal button[aria-pressed="true"]{border-color:var(--blue); color:var(--blue-deep); box-shadow:inset 0 0 0 1px var(--blue)}
+
+/* الرئيسية زي HomeScreen.kt */
+.chips{display:flex; gap:8px; margin:10px 18px 0; overflow-x:auto; scrollbar-width:none; padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none; font-family:inherit; font-size:11.5px; font-weight:500; color:var(--muted);
+  background:var(--card); border:1px solid var(--line); border-radius:50px; padding:7px 12px; cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--primary-soft); border-color:var(--blue); color:var(--blue); font-weight:700}
+.seg.net{width:auto; margin:14px 18px 0}
+.meter{height:8px; border-radius:4px; background:var(--line); margin:12px 18px 0; overflow:hidden; display:flex}
+.meter i{display:block; height:100%; background:var(--amber); border-radius:4px; margin-inline-end:auto}
+.meterline{display:flex; align-items:baseline; margin:8px 18px 0; font-size:12.5px; font-weight:500; color:var(--muted)}
+.meterline .pct{margin-inline-end:auto; color:var(--muted); font-weight:500; font-size:12.5px}
+.card.splitcard{margin:14px 18px 0; padding:12px; border-radius:16px}
+.splitbar{height:10px; border-radius:5px; background:var(--line-soft); overflow:hidden; display:flex}
+.splitbar .dl{display:block; height:100%; background:var(--blue)}
+.legendrow{display:flex; align-items:center; justify-content:space-between; margin-top:10px}
+.legendrow .item{display:flex; align-items:center; gap:6px}
+.legendrow .dot{width:7px; height:7px; border-radius:50%; flex:none}
+.legendrow .dot.blue{background:var(--blue)} .legendrow .dot.amber{background:var(--amber)}
+.legendrow .lab{font-size:12.5px; font-weight:500; color:var(--muted)}
+.legendrow .val{font-size:13.5px; font-weight:800; color:var(--navy)}
+.app .val{font-size:11.5px; font-weight:500; color:var(--muted)}
+.app .val .u{font-size:11.5px}
+.app .track{height:4px}
+.restrow{display:flex; align-items:center; gap:10px; padding:9px 18px; cursor:pointer}
+.restrow .val{width:64px; font-size:11.5px; font-weight:500; color:var(--muted)}
+.restrow .lab{flex:1; font-size:12.5px; font-weight:500; color:var(--navy)}
+.restrow .cnt{font-size:11.5px; font-weight:500; color:var(--muted)}
+.showall{margin-inline-start:10px; background:none; border:0; font-family:inherit; font-size:11.5px; font-weight:700; color:var(--blue); cursor:pointer}

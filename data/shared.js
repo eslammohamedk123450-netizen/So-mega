@@ -323,122 +323,122 @@ window.SO_MEGA = {
   "daily": [
    {
     "day": 1,
-    "gb": 0.9,
-    "today": false
-   },
-   {
-    "day": 2,
-    "gb": 1.1,
-    "today": false
-   },
-   {
-    "day": 3,
-    "gb": 1.0,
-    "today": false
-   },
-   {
-    "day": 4,
-    "gb": 1.4,
-    "today": false
-   },
-   {
-    "day": 5,
-    "gb": 0.8,
-    "today": false
-   },
-   {
-    "day": 6,
-    "gb": 2.6,
-    "today": false
-   },
-   {
-    "day": 7,
-    "gb": 1.9,
-    "today": false
-   },
-   {
-    "day": 8,
-    "gb": 1.0,
-    "today": false
-   },
-   {
-    "day": 9,
-    "gb": 1.1,
-    "today": false
-   },
-   {
-    "day": 10,
-    "gb": 0.9,
-    "today": false
-   },
-   {
-    "day": 11,
-    "gb": 1.3,
-    "today": false
-   },
-   {
-    "day": 12,
-    "gb": 0.8,
-    "today": false
-   },
-   {
-    "day": 13,
-    "gb": 4.3,
-    "today": false
-   },
-   {
-    "day": 14,
-    "gb": 2.2,
-    "today": false
-   },
-   {
-    "day": 15,
-    "gb": 0.9,
-    "today": false
-   },
-   {
-    "day": 16,
     "gb": 1.2,
     "today": false
    },
    {
-    "day": 17,
-    "gb": 1.0,
+    "day": 2,
+    "gb": 1.5,
     "today": false
    },
    {
-    "day": 18,
+    "day": 3,
     "gb": 1.3,
     "today": false
    },
    {
-    "day": 19,
-    "gb": 0.9,
+    "day": 4,
+    "gb": 1.9,
     "today": false
    },
    {
-    "day": 20,
-    "gb": 2.7,
-    "today": false
-   },
-   {
-    "day": 21,
-    "gb": 2.3,
-    "today": false
-   },
-   {
-    "day": 22,
+    "day": 5,
     "gb": 1.1,
     "today": false
    },
    {
+    "day": 6,
+    "gb": 3.5,
+    "today": false
+   },
+   {
+    "day": 7,
+    "gb": 2.5,
+    "today": false
+   },
+   {
+    "day": 8,
+    "gb": 1.3,
+    "today": false
+   },
+   {
+    "day": 9,
+    "gb": 1.5,
+    "today": false
+   },
+   {
+    "day": 10,
+    "gb": 1.2,
+    "today": false
+   },
+   {
+    "day": 11,
+    "gb": 1.7,
+    "today": false
+   },
+   {
+    "day": 12,
+    "gb": 1.1,
+    "today": false
+   },
+   {
+    "day": 13,
+    "gb": 5.8,
+    "today": false
+   },
+   {
+    "day": 14,
+    "gb": 2.9,
+    "today": false
+   },
+   {
+    "day": 15,
+    "gb": 1.2,
+    "today": false
+   },
+   {
+    "day": 16,
+    "gb": 1.6,
+    "today": false
+   },
+   {
+    "day": 17,
+    "gb": 1.3,
+    "today": false
+   },
+   {
+    "day": 18,
+    "gb": 1.7,
+    "today": false
+   },
+   {
+    "day": 19,
+    "gb": 1.2,
+    "today": false
+   },
+   {
+    "day": 20,
+    "gb": 3.6,
+    "today": false
+   },
+   {
+    "day": 21,
+    "gb": 3.1,
+    "today": false
+   },
+   {
+    "day": 22,
+    "gb": 1.5,
+    "today": false
+   },
+   {
     "day": 23,
-    "gb": 0.9,
+    "gb": 1.2,
     "today": false
    },
    {
     "day": 24,
-    "gb": 1.0,
+    "gb": 1.3,
     "today": false
    },
    {

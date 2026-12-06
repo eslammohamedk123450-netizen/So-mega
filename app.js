@@ -148,7 +148,7 @@
     plan: { operatorId: 'vodafone_eg', mb: 60000, renewalDay: 12, pkgId: null, customName: null },
     range: 'month',
     customDay: null,
-    net: 'mobile',
+    net: 'all',
     modes: {
       whatsapp: 'allowed', tiktok: 'always', youtube: 'background', chrome: 'allowed',
       play: 'always', instagram: 'allowed', facebook: 'always', telegram: 'background', maps: 'allowed'
@@ -209,7 +209,11 @@
   }
   /* موبايل/واي فاي: التطبيق بيقراهم من عدادات الجهاز، ومفيش نسبة في الفيكستشر.
      0.18 من الرسم (6.9 / 1.5 على يوتيوب). */
-  function netShare() { return state.net === 'wifi' ? WIFI : 1; }
+  function netShare() {
+    if (state.net === 'wifi') return WIFI;
+    if (state.net === 'mobile') return MOBILE;
+    return 1;
+  }
   function rangeLabel() {
     if (state.range === 'hour') return 'الاستهلاك آخر ساعة';
     if (state.range === 'day') return 'الاستهلاك اليوم';
@@ -308,57 +312,97 @@
   }
 
   /* ---------- الشاشات ---------- */
+  /* الرئيسية زي HomeScreen.kt بالحرف: شريط عنوان، فلتر شبكة ثلاثي، شرائح مدى،
+     الرقم، متر الباقة، كارت التنزيل/الرفع، الرسم اليومي، وبعدين التطبيقات. */
+  var RANGES = [['hour', 'range_last_hour', 'آخر ساعة'], ['day', 'range_today', 'اليوم'],
+                ['yesterday', 'range_yesterday', 'أمس'], ['week', 'range_last_week', 'آخر أسبوع'],
+                ['month', 'range_month_full', 'الشهر كامل'], ['custom', 'range_custom_day', null]];
+
+  function chipLabel(id) {
+    if (id === 'custom') return TODAY + ' ديسمبر';
+    var r = RANGES.filter(function (x) { return x[0] === id; })[0];
+    return (r && (SH[r[1]] || r[2])) || id;
+  }
   function screenUsage() {
     var base = rangeTotal();
-    var rawTotal = base * netShare();          // قبل التقريب: 18 ميجا مش صفر
+    var rawTotal = base * netShare();
     var total = round1(rawTotal);
     var k = MONTH_TOTAL ? total / MONTH_TOTAL : 0;
-    var dlShare = (typeof F.downloadFraction === 'number') ? F.downloadFraction : 0.86;
+    var dlShare = (typeof F.downloadGb === 'number' && F.usedGb)
+      ? round1(F.downloadGb / F.usedGb * 10000) / 10000 : 0.8602;
     var dl = round1(total * dlShare);
     var ul = round1(total - dl);
     var plan = planGb();
     var pct = plan > 0 ? Math.min(100, Math.round((total / plan) * 100)) : 0;
-    /* مستخدم أقل من 1% مش صفر: الرقم اللي جنبه بيقول 0.1، فالمتر مش يخالفه. */
     var pctText = (pct === 0 && rawTotal > 0) ? 'أقل من 1% مستخدم' : pct + '% مستخدم';
     var left = round1(Math.max(0, plan - total));
-    var top5 = APPS_FIX;
     var rest = round1(OTHER_APPS_GB * k);
     var maxGb = APPS_FIX[0].gb;
-    var html = topHome();
+    var html = topInner(SH.nav_home || 'الرئيسية');
 
+    /* Segmented: الكل / موبايل / واي فاي، زي التطبيق. */
     html += '<div class="seg net filter">' +
-      [['mobile', 'موبايل'], ['wifi', 'واي فاي']].map(function (p2) {
-        return '<button data-act="net" data-v="' + p2[0] + '" aria-pressed="' + (state.net === p2[0]) + '">' + p2[1] + '</button>';
+      [['all', 'الكل'], ['mobile', 'موبايل'], ['wifi', 'واي فاي']].map(function (o) {
+        return '<button data-act="net" data-v="' + o[0] + '" aria-pressed="' + (state.net === o[0]) + '">' + o[1] + '</button>';
       }).join('') + '</div>';
 
-    /* الرقم اللي جانبه "تقديري" مش مقروء: آخر ساعة = اليوم ÷ 24، والواي فاي نسبة مفترضة.
-       الباقة اللي على الشمال مقروءة، فالفرق بين الاتنين بيبان عند الرقم نفسه. */
-    var der = (state.range === 'hour' || state.net === 'wifi');
-    /* 18 ميجا مطبوعة 0.0 هي نفس الكذبة اللي في المتر بس أصغر: بنقول أقل من 0.1 بنفس الوحدة. */
-    var heroNum = (rawTotal > 0 && total === 0) ? 'أقل من 0.1' : gb(total);
-    html += '<div class="hero home"><div class="label">' + rangeLabel() + '</div>' +
-      '<div class="row"><span class="num' + (heroNum.length > 4 ? ' words' : '') + '">' + heroNum + '</span><span class="unit">جيجا</span>' +
-      (der ? '<span class="dertag">تقديري</span>' : '') +
+    /* شرائح المدى الستة، وآخر واحدة يوم مخصص. */
+    html += '<div class="chips">' + RANGES.map(function (r) {
+      return '<button data-act="range" data-v="' + r[0] + '" aria-pressed="' + (state.range === r[0]) + '">' + chipLabel(r[0]) + '</button>';
+    }).join('') + '</div>';
+
+    html += '<div class="hero home"><div class="label">' + chipLabel(state.range) + '</div>' +
+      '<div class="row"><span class="num' + (gb(total).length > 4 ? ' words' : '') + '">' + gb(total) + '</span>' +
+      '<span class="unit">جيجا</span>' +
       '<span class="plan">من ' + gbShort(plan) + ' جيجا</span></div></div>';
 
-    html += '<div class="meter" role="img" aria-label="مستخدم ' + pct + ' في المية من الباقة"><i style="width:' + (rawTotal > 0 ? Math.max(pct, 1.2) : 0).toFixed(1) + '%"></i></div>';
+    if (state.range === 'hour') {
+      html += '<div class="caption" style="margin:6px 18px 0">' + (SH.home_last_hour_source || '') + '</div>';
+    }
+
+    /* متر الباقة: برتقالي 8px، وتحته النسبة والمتبقي بنفس ستايل النص. */
+    html += '<div class="meter" role="img" aria-label="مستخدم ' + pct + ' في المية من الباقة"><i style="width:' +
+      (rawTotal > 0 ? Math.max(pct, 1.2) : 0).toFixed(1) + '%"></i></div>';
     html += '<div class="meterline"><span class="pct">' + pctText + '</span><span>متبقي ' + gb(left) + ' جيجا</span></div>';
 
-    html += '<div class="card du">' +
-      '<div class="col"><div class="lab"><span class="dot blue"></span>' + (SH.split_download || 'تنزيل') + '</div>' +
-      '<div class="v">' + gb(dl) + ' <span class="u">جيجا</span></div></div>' +
-      '<div class="col"><div class="lab"><span class="dot amber"></span>' + (SH.split_upload || 'رفع') + '</div>' +
-      '<div class="v">' + gb(ul) + ' <span class="u">جيجا</span></div></div></div>';
+    html += '<div class="card splitcard">' +
+      '<div class="splitbar"><i class="dl" style="width:' + (dlShare * 100).toFixed(1) + '%"></i></div>' +
+      '<div class="legendrow">' +
+      '<span class="item"><span class="dot blue"></span><span class="lab">' + (SH.split_download || 'تنزيل') + '</span><span class="val">' + gb(dl) + ' جيجا</span></span>' +
+      '<span class="item"><span class="dot amber"></span><span class="lab">' + (SH.split_upload || 'رفع') + '</span><span class="val">' + gb(ul) + ' جيجا</span></span>' +
+      '</div></div>';
 
-    html += '<div class="card hchart"><div class="head"><h3>' + (SH.chart_daily_title || 'الاستهلاك اليومي') + '</h3>' +
-      '<span class="key"><span class="dot amber"></span>' + (SH.chart_today || 'اليوم') + '</span></div>' +
+    html += '<div class="card hchart"><div class="head"><h3>' + (SH.chart_daily_title || 'الاستهلاك اليومي') + '</h3></div>' +
       '<div class="bars home">' + bars(HOME_DAILY, CHART_DAYS, TODAY) + '</div>' +
       '<div class="axis home">' + axis(CHART_DAYS) + '</div></div>';
 
-    html += '<div class="sec tight home"><h2>' + (SH.top_apps_title || 'أكثر التطبيقات') + '</h2>' +
-      '<span class="count">' + (SH.top_apps_rest || 'باقي التطبيقات') + ' ' + gb(rest) + ' جيجا</span></div>';
-    html += '<div class="homelist">' + top5.map(function (a2) { return appRow(a2, maxGb, k); }).join('') + '</div>';
+    html += '<div class="sec tight home"><h2>' + (SH.all_apps_title || 'كل التطبيقات') + '</h2>' +
+      '<span class="count">' + appsLabel(top5Count()) + '</span>' +
+      (APPS_FIX.length > 5 ? '<button class="showall" data-act="all-apps">' + (SH.apps_show_all || 'اعرض الكل') + '</button>' : '') +
+      '</div>';
+    html += '<div class="homelist">' + APPS_FIX.map(function (a2) { return appRow(a2, maxGb, k); }).join('') + '</div>';
+    if (rest > 0) {
+      html += '<div class="restrow" data-act="all-apps"><span class="val">' + gb(rest) + ' جيجا</span>' +
+        '<span class="lab">' + (SH.apps_rest || 'والباقي') + '</span>' +
+        '<span class="cnt">' + appsLabel(APPS_EXTRA.length) + '</span></div>';
+    }
     return html;
+  }
+
+  function top5Count() { return APPS_FIX.length; }
+  /* عدّاد عربي صح: 1 و2 و3-10 و11+ ليهم صيغ مختلفة، مش «رقم + كلمة». */
+  function countLabel(n, one, two, few, many) {
+    if (n === 1) return one;
+    if (n === 2) return two;
+    if (n >= 3 && n <= 10) return n + ' ' + few;
+    return n + ' ' + many;
+  }
+  function pkgLabel(n) { return countLabel(n, 'باقة واحدة', 'باقتين', 'باقات', 'باقة'); }
+  function appsLabel(n) {
+    if (!n) return SH.count_none || 'مفيش';
+    if (n === 1) return SH.count_one_app || 'تطبيق واحد';
+    if (n === 2) return SH.count_two_apps || 'تطبيقين';
+    return (SH.count_apps || '%1$s تطبيقات').replace('%1$s', n);
   }
 
   function screenApp(id) {
@@ -636,7 +680,7 @@
       var n = famPkgs(opId, f.id).length;
       /* العدّاد بس للعيلة اللي ليها صفوف. كارت الفكة معندهوش باقات أصلاً،
          فالعدّاد عليه بيقول للقارئ «مفيش» وهو عارف، فبيتشال. */
-      var cnt = (f.kind && n) ? '<span class="cnt">' + n + ' باقات</span>' : '';
+      var cnt = (f.kind && n) ? '<span class="cnt">' + pkgLabel(n) + '</span>' : '';
       return '<button class="fam" data-act="plan-fam" data-op="' + opId + '" data-fam="' + f.id + '">' +
         '<span class="body"><span class="n"><bdi>' + esc(f.name) + '</bdi></span>' +
         (f.desc ? '<span class="d">' + esc(f.desc) + '</span>' : '') + '</span>' +
