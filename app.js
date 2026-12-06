@@ -74,13 +74,10 @@
     var id = APP_IDS[a.label] || a.label;
     return { id: id, name: a.label, en: APP_EN[id] || a.label, gb: a.gb };
   });
-  var APPS_EXTRA = [
-    { id: 'instagram', name: 'انستجرام', en: APP_EN.instagram, gb: 1.9 },
-    { id: 'facebook', name: 'فيسبوك', en: APP_EN.facebook, gb: 1.2 },
-    { id: 'telegram', name: 'تيليجرام', en: APP_EN.telegram, gb: 0.6 },
-    { id: 'maps', name: 'خرائط جوجل', en: APP_EN.maps, gb: 0.4 }
-  ];
-  var APPS = APPS_FIX.concat(APPS_EXTRA);
+  /* خمسة صفوف بس، صفوف الفيكستشر بتاعة التطبيق. كان فيه هنا أربعة صفوف زيادة
+     (انستجرام 1.9، فيسبوك 1.2، تيليجرام 0.6، خرائط جوجل 0.4) مش موجودة في شجرة
+     التطبيق بأي شكل، واتشالت. */
+  var APPS = APPS_FIX;
   var OTHER_APPS_GB = (typeof F.otherAppsGb === 'number') ? F.otherAppsGb : 4.1;
   /* السلسلة اليومية زي ما التطبيق بيرسمها بالحرف: أيام الدورة كلها (30)،
      النمط لأيام اللي فاتت، قيمة النهاردة لوحدها، وأصفار للأيام اللي جاية. */
@@ -146,7 +143,9 @@
      الكل والشهر كل مرة، ولو الويب فتح على 38.7 الرقم مش رقم التطبيق. */
   var SESSION_ONLY = ['range', 'customDay', 'customMonth', 'customYear', 'cal', 'net', 'sheet', 'customOpen'];
   var DEFAULTS = {
-    plan: { operatorId: 'vodafone_eg', mb: 60000, renewalDay: 12, pkgId: null, customName: null },
+    /* مفيش شركة مختارة على جهاز جديد: التطبيق بياخدها من الشريحة (SimOperator)،
+       والويب مش عنده شريحة، فمكانش ينفع يبدأ بفودافون مختارة. */
+    plan: { operatorId: null, mb: 60000, renewalDay: 12, pkgId: null, customName: null },
     range: 'month',
     customDay: null,
     customMonth: null,
@@ -157,7 +156,10 @@
     modes: {},
     /* الحدود بالميجا زي LimitSettings: السلايدر بيتحرك بجيجا كاملة، والخانة المكتوبة
        بأي ميجا. لو خزّنا جيجا، الرقم اللي بيكتبه بإيده مش بيرجع زي ما كتبه. */
-    limits: { scope: 'app', appId: 'youtube', appMb: 12000, monthMb: 60000, threshold: 80,
+    /* زي LimitSettings(): مفيش تطبيق مختار على جهاز جديد (selectedKey = null)، والقيمة
+       12000 ميجا و80% هما DEFAULT_LIMIT_MB وDEFAULT_ALERT بتوع التطبيق، وحد الشهر
+       بيبدأ صفر. اللي اتشال هو يوتيوب المختارة مسبقًا وحد الشهر 60 جيجا. */
+    limits: { scope: 'app', appId: null, appMb: 12000, monthMb: 0, threshold: 80,
               othersMb: {} },
     perms: { usage: true, vpn: false },
     confirmed: false,
@@ -431,11 +433,14 @@
       (APPS.length > 5 ? '<button class="showall" data-act="all-apps">' + (SH.apps_show_all || 'اعرض الكل') + '</button>' : '') +
       '</div>';
     html += '<div class="homelist">' + APPS_FIX.map(function (a2) { return appRow(a2, maxGb, k); }).join('') + '</div>';
-    if (rest > 0) {
+    /* صف «والباقي» بيعدّ التطبيقات اللي مش في الخمسة المعروضين. مفيش صفوف زيادة
+       دلوقتي، فالعدّاد صفر والصف مش بيترسم. */
+    var extraCount = Math.max(0, APPS.length - APPS_FIX.length);
+    if (rest > 0 && extraCount > 0) {
       /* الترتيب زي التطبيق: والباقي، وبعده الحجم، وبعده العدد. */
       html += '<div class="restrow" data-act="all-apps"><span class="lab">' + (SH.apps_rest || 'والباقي') + '</span>' +
         '<span class="val">' + gb(rest) + ' ' + unitAr('GB') + '</span>' +
-        '<span class="cnt">' + appsLabel(APPS_EXTRA.length) + '</span></div>';
+        '<span class="cnt">' + appsLabel(extraCount) + '</span></div>';
     }
     return html;
   }
@@ -972,8 +977,10 @@
 
   function screenLimits() {
     var L = state.limits;
-    var app = appOf(L.appId) || APPS[2];
-    var used = L.scope === 'month' ? round1(F.usedGb || app.gb) : app.gb;
+    /* مفيش تطبيق مختار = مفيش كارت حد. التطبيق بيفتح على selectedKey = null وبيعرض
+       "اختار تطبيق" بس، مش حد 12 جيجا ليوتيوب من غير ما المستخدم يختارها. */
+    var app = L.appId ? appOf(L.appId) : null;
+    var used = L.scope === 'month' ? round1(F.usedGb || (app ? app.gb : 0)) : (app ? app.gb : 0);
     var limitMb = L.scope === 'month' ? L.monthMb : L.appMb;
     var limit = limitMb / 1000;
     var pct = limit > 0 ? Math.round((used / limit) * 100) : 0;
@@ -986,12 +993,26 @@
       }).join('') + '</div>';
     if (!isMonth) {
       html += '<button class="picker" data-act="limit-app">' +
-        '<span class="tile">' + appIcon(app.id) + '</span><span class="n">' + appName(app) + '</span>' +
+        (app
+          ? '<span class="tile">' + appIcon(app.id) + '</span><span class="n">' + appName(app) + '</span>'
+          : '<span class="tile">' + (SH.limits_no_app_icon || '؟') + '</span>' +
+            '<span class="n">' + (SH.limits_choose_app || 'اختار تطبيق') + '</span>') +
         '<span class="ch">' + ic.chevL + '</span></button>';
     } else {
       html += '<div class="card" style="margin-top:14px;padding:12px">' +
         '<div style="font-size:12.5px;font-weight:500;color:var(--navy)">' + (SH.limits_month_title || '') + '</div>' +
         '<div class="caption" style="margin:4px 0 0">' + (SH.limits_month_body || '') + '</div></div>';
+    }
+    if (!app && !isMonth) {
+      /* نفس حالة التطبيق من غير تطبيق مختار: الاختيار بس، ومن غير كارت حد ولا حفظ. */
+      var none = Object.keys(L.othersMb || {});
+      html += '<div class="sec tight"><h2>' + (SH.limits_others_title || 'حدود تانية') + '</h2>' +
+        (none.length ? '<span class="count">' + appsLabel(none.length) + '</span>' : '') + '</div>';
+      if (!none.length) {
+        html += '<div class="caption" style="margin:0 18px 12px">' +
+          (SH.limits_others_empty || '') + '</div>';
+      }
+      return html;
     }
     var heroLabel = isMonth ? (SH.limits_app_month_title || 'حد الاستهلاك الشهري')
       : (SH.limits_app_month_title_named || 'حد %1$s الشهري').replace('%1$s', appName(app));
