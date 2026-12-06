@@ -79,6 +79,9 @@
      التطبيق بأي شكل، واتشالت. */
   var APPS = APPS_FIX;
   var OTHER_APPS_GB = (typeof F.otherAppsGb === 'number') ? F.otherAppsGb : 4.1;
+  /* مفيش قراءة = مفيش أرقام. التطبيق بيقول «مفيش قراءة لسه» مش صفر، والويب بيقول نفس
+     الكلام: «عدم وجود قراءة مش قراءة صفر»، وده تعليق التطبيق نفسه في HomeScreen.kt. */
+  var HAS_READING = (typeof F.usedGb === 'number');
   /* السلسلة اليومية زي ما التطبيق بيرسمها بالحرف: أيام الدورة كلها (30)،
      النمط لأيام اللي فاتت، قيمة النهاردة لوحدها، وأصفار للأيام اللي جاية. */
   var DAILY = F.daily || [];
@@ -145,7 +148,9 @@
   var DEFAULTS = {
     /* مفيش شركة مختارة على جهاز جديد: التطبيق بياخدها من الشريحة (SimOperator)،
        والويب مش عنده شريحة، فمكانش ينفع يبدأ بفودافون مختارة. */
-    plan: { operatorId: null, mb: 60000, renewalDay: 12, pkgId: null, customName: null },
+    /* مفيش باقة متسجلة على جهاز جديد: PlanSettings.amountValue = null، فمفيش
+       «من 60 جيجا» على الرئيسية. */
+    plan: { operatorId: null, mb: null, renewalDay: 12, pkgId: null, customName: null },
     range: 'month',
     customDay: null,
     customMonth: null,
@@ -223,7 +228,7 @@
   function appOf(id) { return APPS.filter(function (a) { return a.id === id; })[0]; }
   /* اسم التطبيق باللغة اللي الصفحة فيها: الإنجليزي بياخده من APP_EN، والعربي زي الفيكستشر. */
   function appName(a) { return (isEn() && a && a.en) ? a.en : (a ? a.name : ''); }
-  function planGb() { return round1(state.plan.mb / 1000); }   // 1000 ميجا = جيجا، زي مثال التصميم
+  function planGb() { return state.plan.mb ? round1(state.plan.mb / 1000) : 0; }   // 1000 ميجا = جيجا، زي مثال التصميم
   /* قيمة يوم من الشهر بالسلسلة. الأيام اللي بره اللي اترسم مالهاش قيمة. */
   function dayValue(day) {
     /* الفيكستشر شهر واحد بس: يوم من شهر تاني مالوش قيمة، زي يوم مالوش استخدام في التطبيق. */
@@ -367,6 +372,15 @@
     var r = RANGES.filter(function (x) { return x[0] === id; })[0];
     return (r && (SH[r[1]] || r[2])) || id;
   }
+  /* نفس بانر التطبيق (UsageAccessBanner) في حالته الحقيقية من غير إذن. من غير زرار:
+     الزرار في التطبيق بيفتح إعدادات أندرويد، ومفيش حاجة يفتحها المتصفح. */
+  function usageBanner() {
+    return '<div class="card" style="margin:12px 18px 0;padding:14px">' +
+      '<div style="font-size:13.5px;font-weight:700;color:var(--navy)">' +
+      (SH.usage_access_title || '') + '</div>' +
+      '<div class="caption" style="margin:5px 0 0">' + (SH.usage_access_body || '') + '</div></div>';
+  }
+
   function screenUsage() {
     var base = rangeTotal();
     var rawTotal = base * netShare();
@@ -382,7 +396,7 @@
     var pctText = (SH.home_used_percent || '%1$s%% مستخدم').replace('%1$s', pct).replace('%%', '%');
     var left = round1(Math.max(0, plan - total));
     var rest = round1(OTHER_APPS_GB * k);
-    var maxGb = APPS_FIX[0].gb;
+    var maxGb = APPS_FIX.length ? APPS_FIX[0].gb : 0;
     var html = topInner(SH.nav_home || 'الرئيسية');
 
     /* Segmented: الكل / موبايل / واي فاي، زي التطبيق. */
@@ -397,17 +411,27 @@
       return '<button data-act="range" data-v="' + r[0] + '" aria-pressed="' + (state.range === r[0]) + '">' + chipLabel(r[0]) + '</button>';
     }).join('') + '</div>';
 
+    if (!HAS_READING) {
+      /* من غير قراءة: العنوان زي ما هو، والمكان اللي كان فيه الرقم بيقول مفيش قراءة. */
+      html += '<div class="hero home"><div class="label">' + chipLabel(state.range) + '</div>' +
+        '<div class="row"><span class="num words">' + (SH.usage_no_reading || 'مفيش قراءة لسه') +
+        '</span></div></div>';
+      html += usageBanner();
+    } else {
     html += '<div class="hero home"><div class="label">' + chipLabel(state.range) + '</div>' +
       '<div class="row"><span class="num' + (gb(total).length > 4 ? ' words' : '') + '">' + gb(total) + '</span>' +
       '<span class="unit">' + unitAr('GB') + '</span>' +
-      '<span class="plan">' + (SH.home_of_plan_unit || 'من %1$s %2$s')
-        .replace('%1$s', gbShort(plan)).replace('%2$s', unitAr('GB')) + '</span></div></div>';
+      (plan > 0 ? '<span class="plan">' + (SH.home_of_plan_unit || 'من %1$s %2$s')
+        .replace('%1$s', gbShort(plan)).replace('%2$s', unitAr('GB')) + '</span>' : '') + '</div></div>';
+    }
 
     if (state.range === 'hour') {
       html += '<div class="caption" style="margin:6px 18px 0">' + (SH.home_last_hour_source || '') + '</div>';
     }
 
-    /* متر الباقة: برتقالي 8px، وتحته النسبة والمتبقي بنفس ستايل النص. */
+    /* متر الباقة: برتقالي 8px، وتحته النسبة والمتبقي بنفس ستايل النص. من غير قراءة
+       أو من غير باقة، مفيش متر أصلاً. */
+    if (HAS_READING && plan > 0) {
     html += '<div class="meter" role="img" aria-label="' +
       t('مستخدم ' + pct + ' في المية من الباقة', pct + '% of the plan used') + '"><i style="width:' +
       (rawTotal > 0 ? Math.max(pct, 1.2) : 0).toFixed(1) + '%"></i></div>';
@@ -415,7 +439,9 @@
       /* التطبيق بيرسم السطر ده بـ limits_remaining بالرقم والوحدة، مش بمفتاح تاني. */
       (SH.limits_remaining || 'متبقي %1$s %2$s').replace('%1$s', gb(left)).replace('%2$s', unitAr('GB')) +
       '</span></div>';
+    }
 
+    if (HAS_READING) {
     html += '<div class="card splitcard">' +
       /* صفر استهلاك = شريط فاضي. التطبيق بيرسمه عنبري بالكامل عند 0.0، وده باج بيصلحه. */
       '<div class="splitbar"><i class="dl" style="width:' + (total > 0 ? (dlShare * 100).toFixed(1) : 0) + '%"></i></div>' +
@@ -423,10 +449,13 @@
       '<span class="item"><span class="dot blue"></span><span class="lab">' + (SH.split_download || 'تنزيل') + '</span><span class="val">' + gb(dl) + ' ' + unitAr('GB') + '</span></span>' +
       '<span class="item"><span class="dot amber"></span><span class="lab">' + (SH.split_upload || 'رفع') + '</span><span class="val">' + gb(ul) + ' ' + unitAr('GB') + '</span></span>' +
       '</div></div>';
+    }
 
+    if (HAS_READING) {
     html += '<div class="card hchart"><div class="head"><h3>' + (SH.chart_daily_title || 'الاستهلاك اليومي') + '</h3>' + '</div>' +
       '<div class="bars home">' + bars(HOME_DAILY, CHART_DAYS, TODAY) + '</div>' +
       '<div class="axis home">' + axis(CHART_DAYS) + '</div></div>';
+    }
 
     html += '<div class="sec tight home"><h2>' + (SH.all_apps_title || 'كل التطبيقات') + '</h2>' +
       '<span class="count">' + appsLabel(APPS.length) + '</span>' +
@@ -482,7 +511,12 @@
   }
 
   function screenApp(id) {
-    var a = appOf(id) || APPS[2];
+    var a = appOf(id);
+    /* مفيش تطبيقات مسجّلة = مفيش شاشة تطبيق، ومش بنخترع واحدة. */
+    if (!a) {
+      return topInner(SH.app_detail_title || 'تطبيق واحد') +
+        '<div class="caption" style="margin:18px 18px 0">' + (SH.limits_no_apps || '') + '</div>';
+    }
     var values = a.id === 'youtube' ? YT : MONTH.map(function (v) { return round1(v * (a.gb / MONTH_TOTAL)); });
     var topVal = Math.max.apply(null, values.concat([0]));
     var topDay = values.indexOf(topVal) + START_DAY;

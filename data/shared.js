@@ -186,16 +186,14 @@ window.SO_MEGA = {
   "speed_fail_timeout": "السيرفر ماردّش في الوقت. جرب تاني.",
   "speed_fail_unknown": "حصل خطأ في الشبكة. جرب تاني.",
   "speed_mbps_value": "%1$s ميجابت",
-  "speed_ping_value": "%1$s مللي ثانية",
+  "speed_ping_value": "%1$s ملي",
   "speed_source_note": "القياس على سيرفر Cloudflare المجاني، من غير حساب ولا مفتاح. السيرفر بيشوف عنوان النت بتاعك وعدد البايتات اللي اتنقلت، ومفيش أي حاجة تانية بتتبعت.",
   "speed_data_cost": "الاختبار بياخد من نتك لحد 10 ميجا، وبيقف بدري لما الرقم يثبت.",
-  "speed_data_cost_mobile": "إنت على بيانات الموبايل أو شبكة محدودة. الاختبار الصغير بياخد من باقتك لحد حوالي 2.5 ميجا. وبيقف بدري أول ما الرقم يثبت.",
+  "speed_data_cost_mobile": "إنت على بيانات الموبايل أو شبكة محدودة. الاختبار الصغير بياخد من باقتك لحد حوالي 2.5 ميجا، وبيقف بدري لما الرقم يثبت.",
   "speed_run_small": "شغّل الاختبار الصغير (لحد 2.5 ميجا)",
   "speed_run_full_anyway": "شغّل الاختبار الكامل برضه (لحد 10 ميجا)",
   "speed_cancel": "إلغاء",
   "speed_fail_network_changed": "النت اتغيّر لبيانات موبايل، فالاختبار الكامل وقف قبل ما ياخد من باقتك. ابدأ تاني واختار.",
-  "speed_capped_note_download": "التنزيل وصل لحد البيانات بتاعه والسرعة لسه بتزيد، فسرعتك الحقيقية ممكن تبقى أعلى من المعروض.",
-  "speed_capped_note_upload": "الرفع وصل لحد البيانات بتاعه والسرعة لسه بتزيد، فسرعتك الحقيقية ممكن تبقى أعلى من المعروض.",
   "speed_capped_note": "الاختبار وصل لحد البيانات بتاعه والسرعة لسه بتزيد، فسرعتك الحقيقية ممكن تبقى أعلى من المعروض.",
   "settings_account_section": "الحساب",
   "settings_prefs_section": "التفضيلات",
@@ -540,13 +538,11 @@ window.SO_MEGA = {
   "speed_ping_value": "%1$s ms",
   "speed_source_note": "Measured against Cloudflare's free endpoint, with no account and no key. The server sees your network address and how many bytes moved; nothing else is sent.",
   "speed_data_cost": "The test uses up to 10 MB of your data, and stops early once the number settles.",
-  "speed_data_cost_mobile": "You are on mobile data or a metered connection. The small test uses up to about 2.5 MB of your plan. It stops early once the number settles.",
+  "speed_data_cost_mobile": "You are on mobile data or a metered connection. The small test uses up to about 2.5 MB of your plan, and stops early once the number settles.",
   "speed_run_small": "Run the small test (up to 2.5 MB)",
   "speed_run_full_anyway": "Run the full test anyway (up to 10 MB)",
   "speed_cancel": "Cancel",
   "speed_fail_network_changed": "The connection changed to mobile data, so the full test stopped before using your data. Start again to choose.",
-  "speed_capped_note_download": "The download reached its data limit while the speed was still rising, so your real speed may be higher than shown.",
-  "speed_capped_note_upload": "The upload reached its data limit while the speed was still rising, so your real speed may be higher than shown.",
   "speed_capped_note": "The test reached its data limit while the speed was still rising, so your real speed may be higher than shown.",
   "speed_footer": "No tracking and no results sent anywhere. The test is the only request the app makes on the network.",
   "speed_unit": "Megabits per second",
@@ -609,188 +605,16 @@ window.SO_MEGA = {
     "labelKey": "operator_we"
    }
   ],
-  "apps": [
-   {
-    "label": "واتساب",
-    "gb": 15.8
-   },
-   {
-    "label": "تيك توك",
-    "gb": 11.2
-   },
-   {
-    "label": "يوتيوب",
-    "gb": 8.4
-   },
-   {
-    "label": "كروم",
-    "gb": 4.6
-   },
-   {
-    "label": "جوجل بلاي",
-    "gb": 3.1
-   }
-  ],
-  "otherAppsGb": 4.1,
-  "daily": [
-   {
-    "day": 1,
-    "gb": 1.2,
-    "today": false
-   },
-   {
-    "day": 2,
-    "gb": 1.5,
-    "today": false
-   },
-   {
-    "day": 3,
-    "gb": 1.3,
-    "today": false
-   },
-   {
-    "day": 4,
-    "gb": 1.9,
-    "today": false
-   },
-   {
-    "day": 5,
-    "gb": 1.1,
-    "today": false
-   },
-   {
-    "day": 6,
-    "gb": 3.5,
-    "today": false
-   },
-   {
-    "day": 7,
-    "gb": 2.5,
-    "today": false
-   },
-   {
-    "day": 8,
-    "gb": 1.3,
-    "today": false
-   },
-   {
-    "day": 9,
-    "gb": 1.5,
-    "today": false
-   },
-   {
-    "day": 10,
-    "gb": 1.2,
-    "today": false
-   },
-   {
-    "day": 11,
-    "gb": 1.7,
-    "today": false
-   },
-   {
-    "day": 12,
-    "gb": 1.1,
-    "today": false
-   },
-   {
-    "day": 13,
-    "gb": 5.8,
-    "today": false
-   },
-   {
-    "day": 14,
-    "gb": 2.9,
-    "today": false
-   },
-   {
-    "day": 15,
-    "gb": 1.2,
-    "today": false
-   },
-   {
-    "day": 16,
-    "gb": 1.6,
-    "today": false
-   },
-   {
-    "day": 17,
-    "gb": 1.3,
-    "today": false
-   },
-   {
-    "day": 18,
-    "gb": 1.7,
-    "today": false
-   },
-   {
-    "day": 19,
-    "gb": 1.2,
-    "today": false
-   },
-   {
-    "day": 20,
-    "gb": 3.6,
-    "today": false
-   },
-   {
-    "day": 21,
-    "gb": 3.1,
-    "today": false
-   },
-   {
-    "day": 22,
-    "gb": 1.5,
-    "today": false
-   },
-   {
-    "day": 23,
-    "gb": 1.2,
-    "today": false
-   },
-   {
-    "day": 24,
-    "gb": 1.3,
-    "today": false
-   },
-   {
-    "day": 25,
-    "gb": 1.0,
-    "today": true
-   },
-   {
-    "day": 26,
-    "gb": 0.0,
-    "today": false
-   },
-   {
-    "day": 27,
-    "gb": 0.0,
-    "today": false
-   },
-   {
-    "day": 28,
-    "gb": 0.0,
-    "today": false
-   },
-   {
-    "day": 29,
-    "gb": 0.0,
-    "today": false
-   },
-   {
-    "day": 30,
-    "gb": 0.0,
-    "today": false
-   }
-  ],
-  "daysInCycle": 30,
-  "cycleDay": 25,
-  "planTotalGb": 60.0,
-  "usedGb": 47.2,
-  "downloadGb": 40.6,
-  "uploadGb": 6.6,
-  "renewalDay": 12,
+  "apps": [],
+  "otherAppsGb": null,
+  "daily": [],
+  "daysInCycle": 0,
+  "cycleDay": 0,
+  "planTotalGb": null,
+  "usedGb": null,
+  "downloadGb": null,
+  "uploadGb": null,
+  "renewalDay": null,
   "speed": {
    "host": "speed.cloudflare.com",
    "downloadUrl": "https://speed.cloudflare.com/__down?bytes=",
