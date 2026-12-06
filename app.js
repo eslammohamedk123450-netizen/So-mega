@@ -379,7 +379,8 @@
     html += '<div class="meterline"><span class="pct">' + pctText + '</span><span>متبقي ' + gb(left) + ' جيجا</span></div>';
 
     html += '<div class="card splitcard">' +
-      '<div class="splitbar"><i class="dl" style="width:' + (dlShare * 100).toFixed(1) + '%"></i></div>' +
+      /* صفر استهلاك = شريط فاضي. التطبيق بيرسمه عنبري بالكامل عند 0.0، وده باج بيصلحه. */
+      '<div class="splitbar"><i class="dl" style="width:' + (total > 0 ? (dlShare * 100).toFixed(1) : 0) + '%"></i></div>' +
       '<div class="legendrow">' +
       '<span class="item"><span class="dot blue"></span><span class="lab">' + (SH.split_download || 'تنزيل') + '</span><span class="val">' + gb(dl) + ' جيجا</span></span>' +
       '<span class="item"><span class="dot amber"></span><span class="lab">' + (SH.split_upload || 'رفع') + '</span><span class="val">' + gb(ul) + ' جيجا</span></span>' +
@@ -642,8 +643,48 @@
     return op.packages.filter(function (p) { return p.kind === f.kind; });
   }
   /* الحجم بوحدة الشركة زي الكتالوج. الرقم اللي في الاسم سعر عند الشركة مش حجم، فمش بنقراه. */
+  /* وحدة الشركة بالعربي زي PackageCopy.unit، والحجم زي amount: أرقام غربية بفواصل. */
+  var UNIT_KEY = { MB: 'unit_mega', GB: 'unit_giga', flex: 'unit_flex', mix: 'unit_mix',
+                   kix: 'unit_kix', super_mega: 'unit_super_mega' };
+  function unitAr(u) { return (UNIT_KEY[u] && SH[UNIT_KEY[u]]) || UNIT_AR[u] || u; }
+  function pkgAmount(p) {
+    if (p.value == null || p.value <= 0) return null;
+    var lab = unitAr(p.unit);
+    return lab ? intFmt(p.value) + ' ' + lab : null;
+  }
+  /* نفس مجموعات PackageCopy.scope: اسم تطبيق واحد أدق من الفئة، والفئة لما كل الأسماء فيها. */
+  var GAMES = ['PUBG', 'Clash Royale', 'Free Fire', 'Mobile Legends', 'Call of Duty'];
+  var SOCIAL = ['Facebook', 'WhatsApp', 'Instagram', 'TikTok', 'X', 'Snapchat'];
+  var VIDEO = ['YouTube', 'Anghami', 'Vodafone TV', 'فيديو'];
+  var SCOPE_ONE = { 'YouTube': 'plan_scope_youtube', 'TikTok': 'plan_scope_tiktok',
+                    'Amazon': 'plan_scope_amazon', 'Google Play': 'plan_scope_google_play' };
+  function pkgScope(p) {
+    var names = (p.apps || []).map(function (x) { return String(x).trim(); }).filter(Boolean);
+    if (!names.length) return null;
+    if (names.length === 1 && SCOPE_ONE[names[0]]) return SH[SCOPE_ONE[names[0]]] || null;
+    var all = function (set) { return names.every(function (n) { return set.indexOf(n) >= 0; }); };
+    if (all(GAMES)) return SH.plan_scope_games || null;
+    if (all(SOCIAL)) return SH.plan_scope_social || null;
+    if (all(VIDEO)) return SH.plan_scope_video || null;
+    if (names.every(function (n) { return SOCIAL.indexOf(n) >= 0 || VIDEO.indexOf(n) >= 0; })) {
+      return SH.plan_scope_social_video || null;
+    }
+    return null;
+  }
+  /* السطر الواحد اللي ممكن يتحت الصف: السقف، وبعده الفئة، وبعده شرط الحجمين. */
+  function pkgExtra(p) {
+    if (p.maxMb > 0) {
+      return (SH.plan_ceiling || 'أقصى %1$s %2$s').replace('%1$s', intFmt(p.maxMb)).replace('%2$s', unitAr('MB'));
+    }
+    var sc = pkgScope(p);
+    if (sc) return sc;
+    var m = /مع تجديد فري ماكس:\s*(\d+)\s*ميجا.*?من غير فري ماكس:\s*(\d+)\s*ميجا/.exec(p.note || '');
+    if (m) return (SH.plans_size_dual_condition || 'من غير فري ماكس %1$s ميجا').replace('%1$s', intFmt(m[2]));
+    return null;
+  }
+
   function pkgSizeText(p) {
-    if (p.value == null) return 'الحجم مش موضح';
+    if (p.value == null) return SH.plans_size_missing || 'الحجم مش متاح';
     return intFmt(p.value) + ' ' + (UNIT_AR[p.unit] || p.unit);
   }
   /* الميجا اللي الباقة بتتحول بيها: الوحدة الصريحة، أو أقصى حجم نت للوحدات المختلطة.
@@ -693,16 +734,19 @@
   function planCard() {
     var plan = state.plan;
     var sel = selPkg();
-    var html = '<div class="sec"><h2>الباقة المختارة</h2><span class="count">' +
-      (sel ? esc(sel.name) : 'اكتب الميجا بتاعتك') + '</span></div>';
-    html += '<div class="field"><input id="mbInput" inputmode="numeric" value="' + intFmt(plan.mb) + '" data-act="mb"><span class="u">ميجا</span></div>';
-    html += '<div class="caption">' + intFmt(plan.mb) + ' ميجا = ' + gb(plan.mb / 1000) + ' جيجا · تقدر تغيّر الرقم</div>';
-    if (sel) html += '<div class="caption">' + esc(selNote(sel)) + '</div>';
-    html += '<button class="btn" data-act="confirm-plan">تأكيد الباقة</button>';
-    if (state.confirmed) {
-      html += '<div class="caption center" style="color:var(--blue-deep);font-weight:700">اتأكدت: ' +
-        gb(plan.mb / 1000) + ' جيجا، التجديد يوم ' + plan.renewalDay + '</div>';
-    }
+    var html = '<div class="sec"><h2>' + (SH.plans_selected_title || 'الباقة المختارة') + '</h2>' +
+      '<span class="count">' + (SH.plans_type_mb || 'اكتب الميجا') + '</span></div>';
+    html += '<div class="field"><input id="mbInput" inputmode="numeric" value="' + intFmt(plan.mb) +
+      '" data-act="mb"><span class="u">' + unitAr('MB') + '</span></div>';
+    html += '<div class="caption">' +
+      (SH.plans_size_conversion || '%1$s ميجا = %2$s جيجا').replace('%1$s', intFmt(plan.mb))
+        .replace('%2$s', gb(plan.mb / 1000)) + '</div>';
+    html += '<div class="sec"><h2>' + (SH.plans_renewal_section || 'يوم التجديد') + '</h2>' +
+      '<span class="count">' + (SH.plans_renewal_hint || 'من 1 إلى 31') + '</span></div>';
+    html += '<div class="field"><input id="dayInput" inputmode="numeric" value="' + plan.renewalDay +
+      '" data-act="renewal-day"><span class="u">' + (SH.plans_renewal_label || 'يوم التجديد في الشهر') + '</span></div>';
+    html += '<button class="btn" data-act="confirm-plan">' + (SH.plans_confirm || 'تأكيد الباقة') + '</button>';
+    html += '<div class="caption center">' + (state.confirmed ? (SH.plans_saved_flash || '') : (SH.plans_no_prices_note || '')) + '</div>';
     return html;
   }
 
@@ -714,8 +758,9 @@
 
   function plansOperators() {
     var plan = state.plan;
-    var html = '<div class="plans-top">' + topInner('الباقات');
-    html += '<div class="sec tight"><h2>الشركة</h2><span class="count">اختار شركتك</span></div>';
+    var html = '<div class="plans-top">' + topInner(SH.nav_plans || 'الباقات');
+    html += '<div class="sec tight"><h2>' + (SH.plans_operator_label || 'الشركة') + '</h2>' +
+      '<span class="count">' + (SH.plans_choose_operator || 'اختار شركتك') + '</span></div>';
     var orderedOps = OP_ORDER.map(function (id) { return OPERATORS.filter(function (o) { return o.id === id; })[0]; }).filter(Boolean);
     html += '<div class="ops">' + orderedOps.map(function (o) {
       return '<button class="op" data-act="plan-op" data-id="' + o.id + '" aria-pressed="' + (plan.operatorId === o.id) + '">' +
@@ -729,22 +774,21 @@
 
   function plansFamilies(opId) {
     var fams = famList(opId);
+    /* العنوان في التطبيق هو اسم العيلة، مش اسم الشركة. */
     var html = topPlans(opNameOf(opId), 'plans');
-    html += '<div class="sec tight"><h2>الباقات</h2><span class="count">اختار نوع الباقة</span></div>';
+    html += '<div class="sec tight"><h2>' + (SH.plans_family_header || 'نوع الباقة') + '</h2></div>';
     html += fams.map(function (f) {
       var n = famPkgs(opId, f.id).length;
       /* العدّاد بس للعيلة اللي ليها صفوف. كارت الفكة معندهوش باقات أصلاً،
          فالعدّاد عليه بيقول للقارئ «مفيش» وهو عارف، فبيتشال. */
       var cnt = (f.kind && n) ? '<span class="cnt">' + pkgLabel(n) + '</span>' : '';
       return '<button class="fam" data-act="plan-fam" data-op="' + opId + '" data-fam="' + f.id + '">' +
-        '<span class="body"><span class="n"><bdi>' + esc(f.name) + '</bdi></span>' +
-        (f.desc ? '<span class="d">' + esc(f.desc) + '</span>' : '') + '</span>' +
-        cnt +
-        '<span class="ch">' + ic.chevL + '</span></button>';
+        '<span class="body"><span class="n"><bdi>' + esc(f.name) + '</bdi></span></span>' +
+        cnt + '<span class="ch">' + ic.chevL + '</span></button>';
     }).join('');
-    /* مخصص آخر القايمة: الشخص بيكتب الاسم والحجم بنفسه. */
+    /* مخصص آخر القايمة زي familiesOf: صف باسمه بس، والكتابة جوه الشيت. */
     html += '<button class="fam custom" data-act="custom" aria-pressed="' + (state.plan.pkgId === 'custom') + '">' +
-      '<span class="body"><span class="n">مخصص</span><span class="d">اكتب اسم وحجم الباقة اللي انت عايزها</span></span>' +
+      '<span class="body"><span class="n">' + (SH.plans_family_custom || 'مخصص') + '</span></span>' +
       '<span class="ch">' + ic.chevL + '</span></button>';
     return html;
   }
@@ -755,31 +799,26 @@
     var html = topPlans(opNameOf(opId), 'plans/' + opId);
     if (!f.kind) {
       /* كارت الفكة: الكتالوج مالوش أي باقة ليه، فالشاشة بتقول كده ومش بتخترع باقة. */
-      html += '<div class="empty"><span class="tile">' + ic.card + '</span>' +
-        '<h3>' + esc(f.name) + '</h3>' +
-        '<p>بيتشترى بكود من التاجر، ومفيش له حجم ولا مدة في الكتالوج، فمفيش باقة تختارها هنا. الشاشة دي فاضية عن قصد.</p>' +
-        '<button class="opt" data-act="plan-up" data-to="plans/' + opId + '">رجوع للباقات</button></div>';
+      /* التطبيق بيرسم كارت فيه جملة واحدة، ومفيش أيقونة ولا زرار رجوع جوه المحتوى. */
+      html += '<div class="card" style="margin-top:14px;padding:14px">' +
+        '<div style="font-size:12.5px;font-weight:500;color:var(--navy)">' +
+        (SH.plans_recharge_empty || '') + '</div></div>';
       return html;
     }
     var pkgs = famPkgs(opId, famId);
     var withMb = pkgs.filter(function (p) { return pkgMb(p) != null; }).length;
-    html += '<div class="sec tight"><h2>' + esc(f.name) + '</h2><span class="count">' + pkgs.length + ' باقات</span></div>';
+    html += '<div class="sec tight"><h2>' + esc(f.name) + '</h2><span class="count">' +
+      pkgLabel(pkgs.length) + '</span></div>';
     html += pkgs.map(pkgRow).join('');
     /* مخصص: الشخص بيكتب الاسم والحجم بنفسه، والحجم بيدخل على الباقة المختارة زي ما كتبه. */
     html += '<button class="pkg custom" data-act="custom" aria-pressed="' + (state.plan.pkgId === 'custom') + '">' +
-      '<span class="body"><span class="n">مخصص</span><span class="d">اكتب اسم وحجم الباقة اللي انت عايزها</span></span>' +
+      '<span class="body"><span class="n">' + (SH.plans_family_custom || 'مخصص') + '</span>' +
+      '<span class="d">' + (SH.plans_family_custom_hint || '') + '</span></span>' +
       '<span class="radio">' + ic.check + '</span></button>';
-    if (pkgs.length > withMb) {
-      html += '<div class="note fam-note">الباقات اللي مكتوب عليها «وحدة الشركة» حجمها بوحدة الشركة (سوبر ميجا)، ومفيش في الكتالوج رقم ميجا ليها، فمش بتنزل كباقة جيجا في الرئيسية.</div>';
-    }
-    var sel = selPkg();
-    if (sel) {
-      html += '<div class="caption selcap">' + esc(sel.name) + ' · ' + esc(selNote(sel)) + '</div>';
-      html += '<button class="btn" data-act="confirm-plan">تأكيد الباقة</button>';
-      if (state.confirmed) {
-        html += '<div class="caption center" style="color:var(--blue-deep);font-weight:700">اتأكدت: ' +
-          gb(state.plan.mb / 1000) + ' جيجا، التجديد يوم ' + state.plan.renewalDay + '</div>';
-      }
+    if (selPkg()) {
+      html += '<button class="btn" data-act="confirm-plan">' + (SH.plans_confirm || 'تأكيد الباقة') + '</button>';
+      html += '<div class="caption center">' +
+        (state.confirmed ? (SH.plans_saved_flash || '') : (SH.plans_no_prices_note || '')) + '</div>';
     }
     return html;
   }
@@ -788,30 +827,26 @@
      الراديو على الشمال البصري زي الرسم. الباقة اللي ملهاش رقم ميجا بتاخد شيب "وحدة الشركة"
      مكان الراديو، لأن اختيارها مش بيغيّر رقم الباقة في الرئيسية. */
   function pkgRow(p) {
-    var mb = pkgMb(p);
     var on = state.plan.pkgId === p.id;
-    var d = pkgSizeText(p) + (p.validity ? ' · ' + p.validity : '');
-    var apps = (p.apps && p.apps.length)
-      ? '<span class="d apps"><bdi>' + p.apps.map(esc).join('، ') + '</bdi></span>'
-      : '';
+    var amount = pkgAmount(p);
+    var extra = pkgExtra(p);
     return '<button class="pkg" data-act="pkg" data-id="' + p.id + '" aria-pressed="' + on + '">' +
       '<span class="body"><span class="n"><bdi>' + esc(p.name) + '</bdi></span>' +
-      '<span class="d">' + esc(d) + '</span>' + apps + '</span>' +
-      (mb != null
-        ? '<span class="radio">' + ic.check + '</span>'
-        : '<span class="unitchip">وحدة الشركة</span>') +
-      '</button>';
+      '<span class="amt' + (amount ? '' : ' miss') + '">' +
+        (amount ? esc(amount) : (SH.plans_size_missing || 'الحجم مش متاح')) + '</span>' +
+      (extra ? '<span class="d">' + esc(extra) + '</span>' : '') + '</span>' +
+      '<span class="radio">' + ic.check + '</span></button>';
   }
 
   function customSheet() {
     return '<div class="sheet-backdrop" data-act="sheet-close"><div class="sheet">' +
-      '<h3>باقة مخصصة</h3>' +
-      '<p class="hint">اكتب الاسم والحجم اللي انت عايزه. الحجم ده مش من الكتالوج، فهو بيدخل على الباقة المختارة زي ما كتبته.</p>' +
-      '<div class="flabel">اسم الباقة</div>' +
-      '<div class="field soft" style="margin:0"><input id="cusName" placeholder="مثال: باقة البيت" value="' + esc(state.plan.customName || '') + '"></div>' +
-      '<div class="flabel">الحجم</div>' +
-      '<div class="field" style="margin:0"><input id="cusMb" inputmode="numeric" value="' + intFmt(state.plan.mb) + '"><span class="u">ميجا</span></div>' +
-      '<button class="opt" data-act="custom-save" style="margin-top:14px">استخدم الباقة دي</button>' +
+      '<h3>' + (SH.plans_family_custom || 'مخصص') + '</h3>' +
+      '<p class="hint">' + (SH.plans_family_custom_hint || '') + '</p>' +
+      '<div class="flabel">' + (SH.plans_custom_name || 'اسم الباقة') + '</div>' +
+      '<div class="field soft" style="margin:0"><input id="cusName" value="' + esc(state.plan.customName || '') + '"></div>' +
+      '<div class="flabel">' + (SH.plans_custom_size || 'الحجم بالميجا') + '</div>' +
+      '<div class="field" style="margin:0"><input id="cusMb" inputmode="numeric" value="' + intFmt(state.plan.mb) + '"><span class="u">' + unitAr('MB') + '</span></div>' +
+      '<button class="opt" data-act="custom-save" style="margin-top:14px">' + (SH.plans_custom_use || 'استخدم الباقة دي') + '</button>' +
       '<button class="close" data-act="sheet-close">إلغاء</button>' +
       '</div></div>';
   }
@@ -1147,6 +1182,14 @@
       }
       var heroNum = el.closest('.screen').querySelector('.hero .num');
       if (heroNum) heroNum.textContent = lim;
+      save();
+      return;
+    }
+    if (el.dataset && el.dataset.act === 'renewal-day') {
+      var dd = el.value.replace(/[^\d]/g, '').slice(0, 2);
+      var dn = dd ? parseInt(dd, 10) : 0;
+      state.plan.renewalDay = Math.min(31, Math.max(1, dn || 1));
+      state.confirmed = false;
       save();
       return;
     }
