@@ -9,20 +9,15 @@
   'use strict';
 
   var S = window.SO_MEGA || {};
-  var SH = S.strings || {};
+  /* نصوص عربي وإنجليزي من values/ وvalues-en/ عن طريق المولّد. SH بيتغيّر مع اللغة،
+     واللي التطبيق ملهوش ترجمة بيفضل عربي زي ما أندرويد بيرجع للـ default. */
+  var STR_AR = S.strings || {};
+  var STR_EN = S.stringsEn || {};
+  var SH = STR_AR;
+  var MONTHS_AR = S.months || [];
+  var MONTHS_EN = S.monthsEn || [];
   var F = S.fixtures || {};
-  var C = S.colors || {};
   var UE = window.UpdateEngine;
-
-  /* الألوان من مولّد المشترك (Color.kt) */
-  var palette = {
-    Primary: '--blue', PrimaryDark: '--blue-deep', TextPrimary: '--navy', TextSecondary: '--muted',
-    PageBackground: '--ground', CardSurface: '--card', Hairline: '--line', Amber: '--amber',
-    LineSoft: '--line-soft', Seg: '--seg', Tile: '--tile', BlueSoft: '--blue-soft'
-  };
-  Object.keys(palette).forEach(function (k) {
-    if (C[k]) document.documentElement.style.setProperty(palette[k], C[k]);
-  });
 
   /* ---------- أيقونات ---------- */
   var ic = {
@@ -35,6 +30,7 @@
     chevL: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>',
     chevD: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>',
+    chevR: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m10 6 6 6-6 6"/></svg>',
     globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.6 5.4 3.6 8.5S14.4 18.1 12 20.5c-2.4-2.4-3.6-5.4-3.6-8.5S9.6 5.9 12 3.5Z"/></svg>',
     sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/></svg>',
     moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>',
@@ -88,7 +84,9 @@
   var START_DAY = 1;
   /* اسم الشهر زي Format.monthName: التطبيق بيقراه من تاريخ الجهاز، والفيكستشر
      بتاعنا شهر ديسمبر. */
-  var MONTH_NAME = 'ديسمبر';
+  /* شهر الفيكستشر: ديسمبر (Calendar.MONTH = 11). الاسم من month_names في strings.xml
+     زي Format.monthName، مش مكتوب هنا. */
+  var MONTH_INDEX = 11;
   /* الإجمالي من الفيكستشر نفسه (usedGb)، مش مجموع الأعمدة: التطبيق بيقول 47.2
      وأعمدة الفيكستشر مجموعها 35.6، وده حال التطبيق نفسه. */
   var MONTH_TOTAL = (typeof F.usedGb === 'number') ? F.usedGb
@@ -123,10 +121,11 @@
     return out;
   })();
 
-  var OPERATORS = F.operators && F.operators.length ? F.operators : [
-    { id: 'vodafone_eg', name: 'فودافون' }, { id: 'orange_eg', name: 'أورنج' },
-    { id: 'etisalat_eg', name: 'اتصالات' }, { id: 'we_eg', name: 'وي' }
-  ];
+  /* الأربع شركات بتيجي من PlanSettings.kt عن طريق المولّد؛ مفيش نسخة مكتوبة بإيد هنا. */
+  /* الأربع شركات بتيجي من PlanSettings.kt عن طريق المولّد، واسمها من operator_* باللغة
+     اللي الصفحة فيها (PlanSettings.labelOf)، مش من اسم عربي متجمّد. */
+  var OP_SRC = F.operators || [];
+  var OPERATORS = OP_SRC;
   /* الحرف الأول من اسم الشركة زي ما الكتالوج بيكتبه: WE بتاخد W، مش و. */
   function opLetter(name) { return String(name || '').charAt(0); }
   var OP_ORDER = ['vodafone_eg', 'etisalat_eg', 'orange_eg', 'we_eg'];   // ترتيب التصميم
@@ -136,11 +135,14 @@
   /* اللي بيتحفظ على الجهاز زي التطبيق (الباقة، مفاتيح الحظر، الحدود، الأذونات).
      المدى وفلتر الشبكة واليوم المخصص والشيت مش بيتحفظوا: التطبيق بيفتح على
      الكل والشهر كل مرة، ولو الويب فتح على 38.7 الرقم مش رقم التطبيق. */
-  var SESSION_ONLY = ['range', 'customDay', 'net', 'sheet', 'customOpen'];
+  var SESSION_ONLY = ['range', 'customDay', 'customMonth', 'customYear', 'cal', 'net', 'sheet', 'customOpen'];
   var DEFAULTS = {
     plan: { operatorId: 'vodafone_eg', mb: 60000, renewalDay: 12, pkgId: null, customName: null },
     range: 'month',
     customDay: null,
+    customMonth: null,
+    customYear: null,
+    cal: null,
     net: 'all',
     /* زي BlockSettings() في التطبيق: مفيش مفتاح متسجل، فالشاشة بتفتح على صفر. */
     modes: {},
@@ -150,10 +152,23 @@
               othersMb: {} },
     perms: { usage: true, vpn: false },
     confirmed: false,
-    updateDismissed: false
+    updateDismissed: false,
+    /* اللغة زي LanguageStore: عربي افتراضي، وإنجليزي اختيار. مفيش "اتبع النظام". */
+    lang: 'ar'
   };
   var state = load();
+  var LANG = state.lang === 'en' ? 'en' : 'ar';
   var savedFlash = false;
+  function isEn() { return LANG === 'en'; }
+  /* نص الويب اللي ملهوش أصل في التطبيق (شريط المحاكاة، شاشة الخطأ، ملاحظة الصلاحيات)
+     بيتكتب بالاتنين هنا، ومحدش بيترجم نص التطبيق. */
+  function t(ar, en) { return isEn() ? en : ar; }
+  function months() { return (isEn() && MONTHS_EN.length) ? MONTHS_EN : MONTHS_AR; }
+  function monthName() { return months()[MONTH_INDEX] || ''; }
+  /* اسم شهر بأي رقم، زي Format.monthName(context, month). */
+  function monthNameAt(i) { return months()[i] || ''; }
+  /* LanguageStore.labelOf في التطبيق: الاسمين مكتوبين في الكوتلن، مش في strings. */
+  function langLabel() { return isEn() ? 'English' : 'العربية'; }
   /* أدوات المعاينة (?tour و?state= و?dev) مش بتظهر في الشاشة العادية. */
   var DEV = /[?&]dev(=|&|$)/.test(location.search);
   function load() {
@@ -173,7 +188,8 @@
   }
 
   /* ---------- نسخة التطبيق والتحديث ---------- */
-  var APP_VERSION = '1.0.0 (12)';
+  /* نسخة التطبيق من build.gradle عن طريق المولّد: اسم ورقم، زي versionLabel(context). */
+  var APP_VERSION = F.version ? (F.version.name + ' (' + F.version.code + ')') : '';
   var LATEST_VERSION = '1.1.0 (13)';       // محاكاة: السيرفر بيقول فيه أحدث
   /* إشعار التحديث محاكاة ويب (التنزيل خطوة أندرويد بس)، فمش بيظهر في الشاشة
      العادية: ?dev هو اللي بيفتحه. */
@@ -196,7 +212,12 @@
   function appOf(id) { return APPS.filter(function (a) { return a.id === id; })[0]; }
   function planGb() { return round1(state.plan.mb / 1000); }   // 1000 ميجا = جيجا، زي مثال التصميم
   /* قيمة يوم من الشهر بالسلسلة. الأيام اللي بره اللي اترسم مالهاش قيمة. */
-  function dayValue(day) { var i = day - START_DAY; return (i >= 0 && i < MONTH.length) ? MONTH[i] : 0; }
+  function dayValue(day) {
+    /* الفيكستشر شهر واحد بس: يوم من شهر تاني مالوش قيمة، زي يوم مالوش استخدام في التطبيق. */
+    if (typeof state.customMonth === 'number' && state.customMonth !== MONTH_INDEX) return 0;
+    var i = day - START_DAY;
+    return (i >= 0 && i < MONTH.length) ? MONTH[i] : 0;
+  }
   function rangeDays() {
     /* مفيش سلسلة بالساعة في البيانات، فآخر ساعة = آخر يوم مسجّل ÷ 24. */
     if (state.range === 'hour') return [round1(MONTH[MONTH.length - 1] / 24)];
@@ -218,22 +239,6 @@
     if (state.net === 'mobile') return MOBILE;
     return 1;
   }
-  function rangeLabel() {
-    if (state.range === 'hour') return 'الاستهلاك آخر ساعة';
-    if (state.range === 'day') return 'الاستهلاك اليوم';
-    if (state.range === 'yesterday') return 'الاستهلاك أمس';
-    if (state.range === 'week') return 'الاستهلاك آخر 7 أيام';
-    if (state.range === 'custom' && state.customDay) return 'الاستهلاك يوم ' + state.customDay + ' ديسمبر';
-    return 'الاستهلاك هذا الشهر';
-  }
-  function rangeChip() {
-    if (state.range === 'hour') return 'آخر ساعة';
-    if (state.range === 'day') return 'اليوم';
-    if (state.range === 'yesterday') return 'أمس';
-    if (state.range === 'week') return 'آخر 7 أيام';
-    if (state.range === 'custom' && state.customDay) return 'يوم ' + state.customDay;
-    return 'ديسمبر';
-  }
   function scale() { return rangeTotal() / MONTH_TOTAL; }
   function blockCount() {
     return APPS.filter(function (a) { return state.modes[a.id] && state.modes[a.id] !== 'allowed'; }).length;
@@ -244,22 +249,28 @@
   /* أشكال التطبيق الأربعة لسطر التقسيم تحت العدّاد، لكل وضع على حدة.
      الأربعة من عند التطبيق بعد ما وصل إن الشكل الواحد كان بيوصل: "1 محظورة دائمًا". */
   function blockSplitLabel(n, kind) {
+    /* الأشكال الأربعة من countedNoun في التطبيق: واحد، اتنين، 3-10، 11 وطالع.
+       المفاتيح نفسها اللي BlockScreen بيمرّرها، ومفيش كلمة محظورة مكتوبة هنا. */
     var always = kind === 'always';
-    var tail = always ? 'دائمًا' : 'في الخلفية';
-    var one = always ? 'تطبيق واحد محظور دائمًا' : 'تطبيق واحد محظور في الخلفية';
-    var two = always ? 'تطبيقين محظورين دائمًا' : 'تطبيقين محظورين في الخلفية';
-    if (n === 1) return one;
-    if (n === 2) return two;
-    if (n >= 3 && n <= 10) {
-      return n + (always ? ' تطبيقات محظورة دائمًا' : ' تطبيقات محظورة في الخلفية');
-    }
-    return n + (always ? ' تطبيق محظور دائمًا' : ' تطبيق محظور في الخلفية');
+    if (n === 1) return SH[always ? 'block_split_always_one' : 'block_split_background_one'] || '';
+    if (n === 2) return SH[always ? 'block_split_always_two' : 'block_split_background_two'] || '';
+    var tpl = SH[always ? (n <= 10 ? 'block_split_always' : 'block_split_always_many')
+                      : (n <= 10 ? 'block_split_background' : 'block_split_background_many')] || '';
+    return tpl.replace('%1$s', n);
   }
 
   function statusText(mode) {
-    if (mode === 'always') return { text: 'محظور دائمًا', cls: 'always' };
-    if (mode === 'background') return { text: 'محظور في الخلفية', cls: 'background' };
-    return { text: 'مسموح أثناء الاستخدام', cls: 'allowed' };
+    if (mode === 'always') return { text: SH.block_mode_always || '', cls: 'always' };
+    if (mode === 'background') return { text: SH.block_mode_background || '', cls: 'background' };
+    return { text: SH.block_mode_allowed || '', cls: 'allowed' };
+  }
+
+  /* ---------- الوضع الليلي ---------- */
+  /* نفس اللي التطبيق بيعمله: isSystemInDarkTheme(). الملف بيتبع prefers-color-scheme،
+     والصف في الإعدادات بيقول الوضع الحالي بكلمة التطبيق نفسها. */
+  var DARKQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  function themeValue() {
+    return (DARKQ && DARKQ.matches) ? (SH.settings_theme_dark || '') : (SH.settings_theme_light || '');
   }
 
   /* ---------- رسم مشترك ---------- */
@@ -277,14 +288,6 @@
       return '<button data-act="nav" data-route="' + it.r + '"' + (active ? ' aria-current="page"' : '') + '>' +
         '<span class="house">' + it.i + '</span><span>' + it.t + '</span>' + (badge ? '<span class="badge"></span>' : '') + '</button>';
     }).join('');
-  }
-
-  function topHome() {
-    return '<div class="topbar home">' +
-      '<span class="logo">' + ic.wifi.replace('currentColor', '#fff') + '</span>' +
-      '<span class="brand">سو ميجا</span>' +
-      '<button class="chip" data-act="range-sheet">' + rangeChip() + ' ' + ic.chevD + '</button>' +
-      '</div>';
   }
 
   function topInner(title) {
@@ -314,7 +317,8 @@
     var marks = [];
     for (var d = 1; d <= days; d += 7) marks.push(d);
     return marks.map(function (d) {
-      return '<span style="right:' + (((d - 0.5) / days) * 100).toFixed(2) + '%">' + d + '</span>';
+      /* inset-inline-start بدل right: في العربي بيقع يمين زي ما كان، وفي الإنجليزي بيتقلب. */
+      return '<span style="inset-inline-start:' + (((d - 0.5) / days) * 100).toFixed(2) + '%">' + d + '</span>';
     }).join('');
   }
 
@@ -325,7 +329,7 @@
       '<span class="tile">' + appIcon(a.id) + '</span>' +
       '<div class="body">' +
         '<div class="line1"><span class="name">' + a.name + '</span>' +
-        '<span class="val">' + gb(value) + '<span class="u">جيجا</span></span></div>' +
+        '<span class="val">' + gb(value) + '<span class="u">' + unitAr('GB') + '</span></span></div>' +
         '<div class="track"><i style="width:' + w.toFixed(1) + '%"></i></div>' +
       '</div></div>';
   }
@@ -338,7 +342,14 @@
                 ['month', 'range_month_full', 'الشهر كامل'], ['custom', 'range_custom_day', null]];
 
   function chipLabel(id) {
-    if (id === 'custom') return TODAY + ' ديسمبر';
+    /* الشريحة السادسة زي RangeChips: «يوم مخصص» قبل ما تختار يوم، وبعده اليوم والشهر
+       (range_custom_day). الشهر هو اللي اتختار من تقويم التطبيق. */
+    if (id === 'custom') {
+      var cm = typeof state.customMonth === 'number' ? state.customMonth : MONTH_INDEX;
+      return state.customDay
+        ? (SH.range_custom_day || '%1$s %2$s').replace('%1$s', state.customDay).replace('%2$s', monthNameAt(cm))
+        : (SH.range_custom || 'يوم مخصص');
+    }
     var r = RANGES.filter(function (x) { return x[0] === id; })[0];
     return (r && (SH[r[1]] || r[2])) || id;
   }
@@ -362,7 +373,8 @@
 
     /* Segmented: الكل / موبايل / واي فاي، زي التطبيق. */
     html += '<div class="seg net filter">' +
-      [['all', 'الكل'], ['mobile', 'موبايل'], ['wifi', 'واي فاي']].map(function (o) {
+      [['all', SH.net_all || 'الكل'], ['mobile', SH.net_mobile || 'موبايل'],
+       ['wifi', SH.net_wifi || 'واي فاي']].map(function (o) {
         return '<button data-act="net" data-v="' + o[0] + '" aria-pressed="' + (state.net === o[0]) + '">' + o[1] + '</button>';
       }).join('') + '</div>';
 
@@ -373,24 +385,29 @@
 
     html += '<div class="hero home"><div class="label">' + chipLabel(state.range) + '</div>' +
       '<div class="row"><span class="num' + (gb(total).length > 4 ? ' words' : '') + '">' + gb(total) + '</span>' +
-      '<span class="unit">جيجا</span>' +
-      '<span class="plan">من ' + gbShort(plan) + ' جيجا</span></div></div>';
+      '<span class="unit">' + unitAr('GB') + '</span>' +
+      '<span class="plan">' + (SH.home_of_plan_unit || 'من %1$s %2$s')
+        .replace('%1$s', gbShort(plan)).replace('%2$s', unitAr('GB')) + '</span></div></div>';
 
     if (state.range === 'hour') {
       html += '<div class="caption" style="margin:6px 18px 0">' + (SH.home_last_hour_source || '') + '</div>';
     }
 
     /* متر الباقة: برتقالي 8px، وتحته النسبة والمتبقي بنفس ستايل النص. */
-    html += '<div class="meter" role="img" aria-label="مستخدم ' + pct + ' في المية من الباقة"><i style="width:' +
+    html += '<div class="meter" role="img" aria-label="' +
+      t('مستخدم ' + pct + ' في المية من الباقة', pct + '% of the plan used') + '"><i style="width:' +
       (rawTotal > 0 ? Math.max(pct, 1.2) : 0).toFixed(1) + '%"></i></div>';
-    html += '<div class="meterline"><span class="pct">' + pctText + '</span><span>متبقي ' + gb(left) + ' جيجا</span></div>';
+    html += '<div class="meterline"><span class="pct">' + pctText + '</span><span>' +
+      /* التطبيق بيرسم السطر ده بـ limits_remaining بالرقم والوحدة، مش بمفتاح تاني. */
+      (SH.limits_remaining || 'متبقي %1$s %2$s').replace('%1$s', gb(left)).replace('%2$s', unitAr('GB')) +
+      '</span></div>';
 
     html += '<div class="card splitcard">' +
       /* صفر استهلاك = شريط فاضي. التطبيق بيرسمه عنبري بالكامل عند 0.0، وده باج بيصلحه. */
       '<div class="splitbar"><i class="dl" style="width:' + (total > 0 ? (dlShare * 100).toFixed(1) : 0) + '%"></i></div>' +
       '<div class="legendrow">' +
-      '<span class="item"><span class="dot blue"></span><span class="lab">' + (SH.split_download || 'تنزيل') + '</span><span class="val">' + gb(dl) + ' جيجا</span></span>' +
-      '<span class="item"><span class="dot amber"></span><span class="lab">' + (SH.split_upload || 'رفع') + '</span><span class="val">' + gb(ul) + ' جيجا</span></span>' +
+      '<span class="item"><span class="dot blue"></span><span class="lab">' + (SH.split_download || 'تنزيل') + '</span><span class="val">' + gb(dl) + ' ' + unitAr('GB') + '</span></span>' +
+      '<span class="item"><span class="dot amber"></span><span class="lab">' + (SH.split_upload || 'رفع') + '</span><span class="val">' + gb(ul) + ' ' + unitAr('GB') + '</span></span>' +
       '</div></div>';
 
     html += '<div class="card hchart"><div class="head"><h3>' + (SH.chart_daily_title || 'الاستهلاك اليومي') + '</h3></div>' +
@@ -405,7 +422,7 @@
     if (rest > 0) {
       /* الترتيب زي التطبيق: والباقي، وبعده الحجم، وبعده العدد. */
       html += '<div class="restrow" data-act="all-apps"><span class="lab">' + (SH.apps_rest || 'والباقي') + '</span>' +
-        '<span class="val">' + gb(rest) + ' جيجا</span>' +
+        '<span class="val">' + gb(rest) + ' ' + unitAr('GB') + '</span>' +
         '<span class="cnt">' + appsLabel(APPS_EXTRA.length) + '</span></div>';
     }
     return html;
@@ -421,13 +438,14 @@
     return tpl.indexOf('%1$s') >= 0 ? tpl.replace('%1$s', n) : n + ' ' + tpl;
   }
   function pkgLabel(n) {
-    if (!n) return 'مفيش باقات';
-    return countLabel(n, 'باقة واحدة', 'باقتين', 'باقات', 'باقة');
+    if (!n) return SH.plans_family_count_none || '';
+    return countLabel(n, SH.plans_family_count_one || '', SH.plans_family_count_two || '',
+      SH.plans_family_count || '%1$s باقات', SH.plans_family_count_many || '%1$s باقة');
   }
   function appsLabel(n) {
     if (!n) return SH.count_none || 'مفيش';
     return countLabel(n, SH.count_one_app || 'تطبيق واحد', SH.count_two_apps || 'تطبيقين',
-      SH.count_apps || '%1$s تطبيقات', SH.count_app || '%1$s تطبيق');
+      SH.count_apps || '%1$s تطبيقات', SH.count_apps_many || '%1$s تطبيق');
   }
 
   function screenApp(id) {
@@ -442,7 +460,7 @@
       '<span class="tile" style="width:34px;height:34px;border-radius:11px">' + appIcon(a.id) + '</span>' +
       '<span style="font-size:16px;font-weight:800">' + a.name + '</span></div>';
     html += '<div class="hero small"><div class="label">' +
-      (SH.app_detail_subtitle || 'استهلاك %1$s في %2$s').replace('%1$s', a.name).replace('%2$s', MONTH_NAME) + '</div>' +
+      (SH.app_detail_subtitle || 'استهلاك %1$s في %2$s').replace('%1$s', a.name).replace('%2$s', monthName()) + '</div>' +
       '<div class="row"><span class="num">' + gb(a.gb) + '</span><span class="unit">' + unitAr('GB') + '</span>' +
       '<span class="plan">' + (SH.app_detail_of_total || 'من %1$s %2$s')
         .replace('%1$s', gb(MONTH_TOTAL)).replace('%2$s', unitAr('GB')) + '</span></div></div>';
@@ -458,7 +476,7 @@
       '<span class="tile">' + ic.bars + '</span>' +
       '<span class="txt">' + (SH.app_detail_top_day || 'أعلى يوم') + '</span>' +
       '<span class="meta">' + (hasData
-        ? (SH.app_detail_top_day_value || '%1$s · %2$s جيجا').replace('%1$s', topDay + ' ديسمبر')
+        ? (SH.app_detail_top_day_value || '%1$s · %2$s جيجا').replace('%1$s', topDay + ' ' + monthName())
             .replace('%2$s', gb(topVal))
         : (SH.app_detail_no_day || 'لسه مفيش يوم')) + '</span></div>';
 
@@ -478,34 +496,192 @@
     return html;
   }
 
+  /* ---------- اختبار السرعة ----------
+     SpeedTestScreen.kt: القوس، الخانة اللي جواه، الوحدة، الرفع والبنج، الزر، كارت الفشل،
+     سطر البيانات وسطر السيرفر، عنوان النتائج، الجدول، والفوتر.
+     والقياس حقيقي زي التطبيق، مش محاكاة: نفس نقطة Cloudflare ونفس الحدود، كلها من
+     core/SpeedTest.kt عن طريق المولّد. والفشل بيقول سببه من الجمل الأربعة بتاعة التطبيق. */
+  var SP = F.speed || {};
+  var speedState = { phase: null, outcome: null };
+
+  /* Format.mbps: رقم واحد بعد العلامة، أرقام لاتينية. Format.ms: رقم صحيح. */
+  function speedMbps(v) { return (Math.round(v * 10) / 10).toFixed(1); }
+  function speedMs(v) { return String(Math.round(v)); }
+
+  /* قوس Gauge: من startAngle بزاوية sweepAngle، ونص القطر لمّن القلم (123dp)
+     وسمك القلم 13dp. المسار بيتحسب من أرقام المولّد، مش مكتوب بإيد. */
+  function speedArc(progress) {
+    var g = SP.gauge || {};
+    var w = 354;                                  /* 390 ناقص 2×18 (Sizes.screenPadding) */
+    var cx = w / 2, cy = g.centerYDp, r = g.radiusDp;
+    function pt(deg) {
+      var a = deg * Math.PI / 180;
+      return (cx + r * Math.cos(a)).toFixed(2) + ' ' + (cy + r * Math.sin(a)).toFixed(2);
+    }
+    var sweep = g.sweepAngle * Math.max(0, Math.min(1, progress || 0));
+    return 'M' + pt(g.startAngle) + 'A' + r + ' ' + r + ' 0 ' + (sweep > 180 ? 1 : 0) + ' 1 ' +
+      pt(g.startAngle + sweep);
+  }
+
   function screenSpeed() {
+    var g = SP.gauge || {};
+    var phaseText = speedState.phase ? (SH['speed_phase_' + speedState.phase] || '') : '';
+    var done = speedState.outcome && speedState.outcome.ok ? speedState.outcome : null;
+    var failed = speedState.outcome && !speedState.outcome.ok ? speedState.outcome : null;
+    var dash = SH.speed_no_value || '';
     var html = topInner(SH.settings_speedtest || 'اختبار السرعة');
-    html += '<div class="gauge">' +
-      '<svg viewBox="0 0 288 168" fill="none">' +
-      '<path d="M20 148a124 124 0 0 1 248 0" stroke="var(--seg)" stroke-width="13" stroke-linecap="round"/>' +
+
+    /* القوس: 182dp، والقيمة على 82dp من أعلاه، والوحدة بعد 26dp. */
+    var slot = phaseText || (done ? speedMbps(done.download) : (failed ? (SH.speed_failed || '') : (SH.speed_no_test || '')));
+    html += '<div class="speedarch" style="height:' + g.boxHeightDp + 'px">' +
+      '<svg viewBox="0 0 354 ' + g.boxHeightDp + '" fill="none" aria-hidden="true">' +
+      '<path d="' + speedArc(1) + '" stroke="var(--seg)" stroke-width="' + g.strokeDp + '" stroke-linecap="round"/>' +
+      (done ? '<path d="' + speedArc(done.download / 100) + '" stroke="var(--blue)" stroke-width="' +
+        g.strokeDp + '" stroke-linecap="round"/>' : '') +
       '</svg>' +
-      '<div class="read"><div class="nt">' + (SH.speed_no_test || 'لسه معمولش أي اختبار') + '</div>' +
-      '<div class="u">' + (SH.speed_unit || 'ميجابت في الثانية') + '</div></div></div>';
-    html += '<div class="legend" style="justify-content:center;gap:26px;margin-top:14px">' +
-      '<span class="item"><span class="dot amber"></span>' + (SH.split_upload || 'رفع') + ' <b>' +
-      (SH.speed_no_value || '—') + '</b> <span class="u">' + (SH.speed_mbps || 'ميجابت') + '</span></span>' +
-      '<span class="item">' + (SH.speed_stat_ping || 'بنج') + ' <b>' + (SH.speed_no_value || '—') +
-      '</b> <span class="u">' + (SH.speed_ping_unit || 'ملي') + '</span></span></div>';
-    html += '<button class="btn" data-act="speed-run">' + ic.bolt + (SH.speed_start || 'ابدأ الاختبار') + '</button>';
-    html += '<div class="note">' + (SH.speed_needs_url || '') + '</div>';
-    html += '<div class="sec"><h2>' + (SH.speed_results_title || 'آخر النتائج') + '</h2>' +
+      '<div class="slot" style="top:' + g.valueTopDp + 'px">' +
+      '<div class="nt">' + slot + '</div>' +
+      '<div class="u">' + (SH.speed_unit || '') + '</div></div></div>';
+
+    /* الرفع بنقطة برتقالية، والبنج من غير نقطة، والوحدة مفتاح من التطبيق مش كلمة هنا. */
+    html += '<div class="speedpair">' +
+      '<span class="item"><span class="dot amber"></span><span class="lab">' + (SH.split_upload || '') +
+      '</span><b>' + (SH.speed_mbps_value || '%1$s').replace('%1$s', done ? speedMbps(done.upload) : dash) +
+      '</b></span>' +
+      '<span class="ping"><span class="lab">' + (SH.speed_stat_ping || '') + '</span><b>' +
+      (SH.speed_ping_value || '%1$s').replace('%1$s', done ? speedMs(done.ping) : dash) + '</b></span></div>';
+
+    html += '<button class="btn speedbtn" data-act="speed-run"' + (speedState.phase ? ' disabled' : '') + '>' +
+      ic.bolt + (phaseText || (SH.speed_start || '')) + '</button>';
+
+    /* اختبار مكملش: الكارت بيقول السبب، ومفيش رقم بيتعرض ما اتقاسش. */
+    if (failed) {
+      html += '<div class="card failbox">' + (SH[failed.reason] || '') + '</div>';
+    }
+
+    /* اللي الاختبار بياخده من النت، ومين التطبيق بيكلمه، قبل الضغط مش بعده. */
+    html += '<div class="caption" style="margin:10px 18px 0">' + (SH.speed_data_cost || '') + '</div>';
+    html += '<div class="caption" style="margin:4px 18px 0">' + (SH.speed_source_note || '') + '</div>';
+
+    html += '<div class="sec"><h2>' + (SH.speed_results_title || '') + '</h2>' +
       '<span class="count">' + (SH.speed_results_trailing || '') + '</span></div>';
-    /* أربع خانات زي ResultsTable: التاريخ، تنزيل، رفع، البنج. */
-    html += '<div class="table"><div class="tr th"><span class="date">' + (SH.speed_col_date || 'التاريخ') +
-      '</span><span class="n">' + (SH.split_download || 'تنزيل') + '</span>' +
-      '<span class="n">' + (SH.split_upload || 'رفع') + '</span>' +
-      '<span class="n">' + (SH.speed_col_ping || 'البنج') + '</span></div>' +
-      '<div class="tr"><span class="date">' + (SH.speed_table_empty || 'مفيش نتائج محفوظة') + '</span>' +
-      '<span class="n">' + (SH.speed_no_value || '—') + '</span>' +
-      '<span class="n">' + (SH.speed_no_value || '—') + '</span>' +
-      '<span class="n">' + (SH.speed_no_value || '—') + '</span></div></div>';
-    html += '<div class="caption" style="margin:14px 18px 0">' + (SH.speed_footer || '') + '</div>';
+
+    /* ResultsTable: صف عنوان بأربع خانات بأوزان التطبيق، خط فاصل، وسطر واحد فاضي. */
+    var cells = (SP.headerCells || []).map(function (c) {
+      return '<span class="' + (c.align === 'Start' ? 'start' : 'mid') + '" style="flex:' + c.weight +
+        ' 1 0">' + (SH[c.key] || '') + '</span>';
+    }).join('');
+    html += '<div class="speedtable"><div class="row th">' + cells + '</div>' +
+      '<div class="divider"></div>' +
+      '<div class="emptyrow">' + (SH.speed_table_empty || '') + '</div></div>';
+
+    html += '<div class="caption" style="margin:12px 18px 0">' + (SH.speed_footer || '') + '</div>';
     return html;
+  }
+
+  /* ---------- القياس ----------
+     نفس ترتيب SpeedTest.kt: بنج (ميديان خمس قراءات، وثلاثة على الأقل)، تنزيل، رفع.
+     كل مرحلة ليها حد: 8 ثواني للاتصال، 10 للنقل، و10 لقراءة رد. */
+  function speedGuard(ms) {
+    var ctrl = new AbortController();
+    var id = setTimeout(function () { ctrl.abort(); }, ms);
+    return { signal: ctrl.signal, done: function () { clearTimeout(id); } };
+  }
+  function speedRefused() { var e = new Error('refused'); e.speedReason = 'speed_fail_refused'; return e; }
+  function speedReason(err) {
+    if (err && err.speedReason) return err.speedReason;
+    if (navigator.onLine === false) return 'speed_fail_offline';
+    if (err && err.name === 'AbortError') return 'speed_fail_timeout';
+    return 'speed_fail_unknown';
+  }
+
+  function speedPing() {
+    var samples = [], last = null, i = 0;
+    function one() {
+      if (i >= SP.pingSamples) return Promise.resolve();
+      i++;
+      var guard = speedGuard(SP.readTimeoutMs);
+      var t0 = performance.now();
+      return fetch(SP.downloadUrl + '0', { cache: 'no-store', signal: guard.signal })
+        .then(function (r) { if (!r.ok) throw speedRefused(); return r.arrayBuffer(); })
+        .then(function () { samples.push(performance.now() - t0); })
+        .catch(function (e) { last = e; })
+        .then(function () { guard.done(); return one(); });
+    }
+    return one().then(function () {
+      if (samples.length < SP.pingMinSamples) throw last || speedRefused();
+      samples.sort(function (a, b) { return a - b; });
+      return Math.round(samples[Math.floor(samples.length / 2)]);
+    });
+  }
+
+  function speedDownload() {
+    var guard = speedGuard(SP.connectTimeoutMs);
+    var t0 = performance.now();
+    return fetch(SP.downloadUrl + SP.downloadBytes, { cache: 'no-store', signal: guard.signal })
+      .then(function (res) {
+        guard.done();
+        if (!res.ok) throw speedRefused();
+        var reader = res.body.getReader();
+        var bytes = 0, elapsed = 0;
+        function pump() {
+          var read = speedGuard(SP.readTimeoutMs);
+          return reader.read().then(function (chunk) {
+            read.done();
+            if (chunk.done) return null;
+            bytes += chunk.value.length;
+            elapsed = performance.now() - t0;
+            if (elapsed >= SP.downloadBudgetMs) {
+              try { reader.cancel(); } catch (e) {}
+              return null;
+            }
+            return pump();
+          }, function (e) { read.done(); throw e; });
+        }
+        return pump().then(function () {
+          if (!bytes) throw speedRefused();
+          return bytes * 8 / 1000000 / (Math.max(elapsed, 1) / 1000);
+        });
+      });
+  }
+
+  function speedUpload() {
+    /* المتصفح مش بيقول مكتوب كام بايت وهو بيرفع، فالميزانية على الطلب كله. */
+    var guard = speedGuard(SP.uploadBudgetMs + SP.readTimeoutMs);
+    var t0 = performance.now();
+    return fetch(SP.uploadUrl, {
+      method: 'POST',
+      body: new Uint8Array(SP.uploadBytes),
+      headers: { 'Content-Type': 'application/octet-stream' },
+      signal: guard.signal
+    }).then(function (res) {
+      guard.done();
+      var elapsed = performance.now() - t0;
+      if (!res.ok) throw speedRefused();
+      return SP.uploadBytes * 8 / 1000000 / (Math.max(elapsed, 1) / 1000);
+    });
+  }
+
+  function runSpeedTest() {
+    if (speedState.phase) return;
+    speedState.outcome = null;
+    function phase(p) { speedState.phase = p; render(true); }
+    phase('ping');
+    speedPing().then(function (ping) {
+      phase('download');
+      return speedDownload().then(function (download) { return { ping: ping, download: download }; });
+    }).then(function (a) {
+      phase('upload');
+      return speedUpload().then(function (upload) {
+        return { ok: true, ping: a.ping, download: a.download, upload: upload };
+      });
+    }).catch(function (e) {
+      return { ok: false, reason: speedReason(e) };
+    }).then(function (res) {
+      speedState.phase = null;
+      speedState.outcome = res;
+      render(true);
+    });
   }
 
   /* زي BlockScreen.kt: العدّاد هو عدد المفاتيح اللي على "محظور"، والسطر تحته
@@ -543,7 +719,7 @@
             '<span class="status ' + st.cls + '" role="button" tabindex="0" data-act="status" data-id="' + a.id + '">' +
               st.text + ic.chevL + '</span>' +
           '</div>' +
-          '<span class="size">' + gb(a.gb) + ' جيجا</span>' +
+          '<span class="size">' + gb(a.gb) + ' ' + unitAr('GB') + '</span>' +
           '<button class="switch" role="switch" aria-checked="' + on + '" data-act="toggle" data-id="' + a.id +
             '" aria-label="' + a.name + '"><i></i></button>' +
           '</div>';
@@ -578,7 +754,7 @@
     var limitMb = L.scope === 'month' ? L.monthMb : L.appMb;
     var limit = limitMb / 1000;
     var pct = limit > 0 ? Math.round((used / limit) * 100) : 0;
-    var html = topInner('الحدود');
+    var html = topInner(SH.nav_limits || 'الحدود');
     var isMonth = L.scope === 'month';
     html += '<div class="seg">' +
       [['app', SH.limits_scope_app || 'تطبيق'], ['month', SH.limits_scope_month || 'للشهر']].map(function (o) {
@@ -618,7 +794,7 @@
       '<span class="pct">' + (SH.home_used_percent || '%1$s%% مستخدم').replace('%1$s', pct).replace('%%', '%') + '</span></div>' +
       '<div class="track"><i style="width:' + Math.min(100, pct) + '%"></i></div>' +
       '<div class="foot"><span class="now">' +
-      (SH.limits_used_line_gb || '%1$s من %2$s').replace('%1$s', gb(used) + ' جيجا')
+      (SH.limits_used_line_gb || '%1$s من %2$s').replace('%1$s', gb(used) + ' ' + unitAr('GB'))
         .replace('%2$s', limitNumber(limitMb) + ' ' + limitUnit(limitMb)) + '</span>' +
       '<span class="left">' + (SH.limits_remaining || 'متبقي %1$s %2$s')
         .replace('%1$s', gb(Math.max(0, limit - used))).replace('%2$s', unitAr('GB')) + '</span></div></div>';
@@ -635,7 +811,8 @@
         return '<div class="limrow">' +
           '<span class="tile">' + appIcon(id) + '</span>' +
           '<div class="body"><div class="line1"><span class="name">' + a.name + '</span>' +
-          '<span class="val">' + gb(a.gb) + ' <span class="u">من ' + lim + ' جيجا</span></span></div>' +
+          '<span class="val">' + (SH.limits_used_line_gb || '%1$s من %2$s')
+            .replace('%1$s', gb(a.gb)).replace('%2$s', lim + ' ' + unitAr('GB')) + '</span></div>' +
           '<div class="track"><i style="width:' + p + '%"></i></div></div></div>';
       }).join('') + '</div>';
     }
@@ -647,28 +824,30 @@
 
   /* ---------- كتالوج الباقات: شركة ← عائلة ← اللي جوه العائلة ---------- */
   var CAT = window.SO_MEGA_CATALOGUE || { operators: [] };
-  var UNIT_AR = { MB: 'ميجا', GB: 'جيجا', flex: 'فليكس', mix: 'ميكس', kix: 'كيكس', super_mega: 'سوبر ميجا' };
+  /* وحدات الحجم من unit_mega/unit_giga/unit_flex/... زي التطبيق، مش من خريطة بإيدنا. */
+  var UNIT_KEYS = { MB: 'unit_mega', GB: 'unit_giga', flex: 'unit_flex', mix: 'unit_mix',
+                    kix: 'unit_kix', super_mega: 'unit_super_mega' };
 
   /* العائلات من حقل kind في الكتالوج. اسم كل عائلة هو اسم الشركة لنفس المنتج،
      والوصف بيقول اللي جواها. كارت الفكة مالوش باقات في الكتالوج خالص،
      فالعائلة موجودة عن قصد ومفيش تحتها حاجة. */
   var FAMILIES = {
     vodafone_eg: [
-      { id: 'card', kind: null, name: 'كارت فكة' },
-      { id: 'mixed_flex', kind: 'mixed_flex', name: 'باقات فليكس' },
-      { id: 'app_specific', kind: 'app_specific', name: 'ميجات' }
+      { id: 'card', kind: null, key: 'plans_family_recharge' },
+      { id: 'mixed_flex', kind: 'mixed_flex', key: 'plans_family_flex' },
+      { id: 'app_specific', kind: 'app_specific', key: 'plans_family_app' }
     ],
     etisalat_eg: [
-      { id: 'card', kind: null, name: 'كارت فكة' },
-      { id: 'mixed_flex', kind: 'mixed_flex', name: 'باقات فليكس' }
+      { id: 'card', kind: null, key: 'plans_family_recharge' },
+      { id: 'mixed_flex', kind: 'mixed_flex', key: 'plans_family_flex' }
     ],
     orange_eg: [
-      { id: 'card', kind: null, name: 'كارت فكة' },
-      { id: 'app_specific', kind: 'app_specific', name: 'ميجات' }
+      { id: 'card', kind: null, key: 'plans_family_recharge' },
+      { id: 'app_specific', kind: 'app_specific', key: 'plans_family_app' }
     ],
     we_eg: [
-      { id: 'card', kind: null, name: 'كارت فكة' },
-      { id: 'mixed_flex', kind: 'mixed_flex', name: 'باقات فليكس' }
+      { id: 'card', kind: null, key: 'plans_family_recharge' },
+      { id: 'mixed_flex', kind: 'mixed_flex', key: 'plans_family_flex' }
     ]
   };
 
@@ -677,10 +856,12 @@
   }
   /* اسم الشركة من الكتالوج بالحرف، ومفيش تبديل: WE بتفضل WE. */
   function opNameOf(id) {
-    var c = catOp(id);
-    if (c && c.name) return c.name;
+    /* اسم الشركة من operator_* في strings.xml زي PlanSettings.labelOf، فبيتبع اللغة.
+       اسم الكتالوج عربي وبيبقى احتياطي بس. */
     var o = OPERATORS.filter(function (x) { return x.id === id; })[0];
-    return o ? o.name : id;
+    if (o && o.name) return o.name;
+    var c = catOp(id);
+    return (c && c.name) || id;
   }
   /* العائلات اللي اتسمّت بس: كارت فكة، باقات فليكس، ميجات. عائلة ملهاش باقات
      عند الشركة مش بتظهر أصلاً بدل ما تظهر فاضية، وكارت الفكة بيظهر عند الأربعة. */
@@ -691,6 +872,7 @@
       return !f.kind || op.packages.some(function (p) { return p.kind === f.kind; });
     });
   }
+  function famName(f) { return (f && f.key && SH[f.key]) || ''; }
   function famOf(opId, famId) {
     return famList(opId).filter(function (f) { return f.id === famId; })[0] || null;
   }
@@ -701,9 +883,7 @@
   }
   /* الحجم بوحدة الشركة زي الكتالوج. الرقم اللي في الاسم سعر عند الشركة مش حجم، فمش بنقراه. */
   /* وحدة الشركة بالعربي زي PackageCopy.unit، والحجم زي amount: أرقام غربية بفواصل. */
-  var UNIT_KEY = { MB: 'unit_mega', GB: 'unit_giga', flex: 'unit_flex', mix: 'unit_mix',
-                   kix: 'unit_kix', super_mega: 'unit_super_mega' };
-  function unitAr(u) { return (UNIT_KEY[u] && SH[UNIT_KEY[u]]) || UNIT_AR[u] || u; }
+  function unitAr(u) { return (UNIT_KEYS[u] && SH[UNIT_KEYS[u]]) || u; }
   function pkgAmount(p) {
     if (p.value == null || p.value <= 0) return null;
     var lab = unitAr(p.unit);
@@ -742,7 +922,7 @@
 
   function pkgSizeText(p) {
     if (p.value == null) return SH.plans_size_missing || 'الحجم مش متاح';
-    return intFmt(p.value) + ' ' + (UNIT_AR[p.unit] || p.unit);
+    return intFmt(p.value) + ' ' + unitAr(p.unit);
   }
   /* الميجا اللي الباقة بتتحول بيها: الوحدة الصريحة، أو أقصى حجم نت للوحدات المختلطة.
      سوبر ميجا مالوش رقم ميجا في الكتالوج، فبيرجع null ومش بيتحوّل لباقة جيجا. */
@@ -840,7 +1020,7 @@
          فالعدّاد عليه بيقول للقارئ «مفيش» وهو عارف، فبيتشال. */
       var cnt = (f.kind && n) ? '<span class="cnt">' + pkgLabel(n) + '</span>' : '';
       return '<button class="fam" data-act="plan-fam" data-op="' + opId + '" data-fam="' + f.id + '">' +
-        '<span class="body"><span class="n"><bdi>' + esc(f.name) + '</bdi></span></span>' +
+        '<span class="body"><span class="n"><bdi>' + esc(famName(f)) + '</bdi></span></span>' +
         cnt + '<span class="ch">' + ic.chevL + '</span></button>';
     }).join('');
     /* مخصص آخر القايمة زي familiesOf: صف باسمه بس، والكتابة جوه الشيت. */
@@ -854,7 +1034,7 @@
     var f = famOf(opId, famId);
     if (!f) return topPlans(opNameOf(opId), 'plans/' + opId);
     /* زي التطبيق: العنوان في قايمة الباقات هو اسم العيلة، مش اسم الشركة. */
-    var html = topPlans(f.name, 'plans/' + opId);
+    var html = topPlans(famName(f), 'plans/' + opId);
     if (!f.kind) {
       /* كارت الفكة: الكتالوج مالوش أي باقة ليه، فالشاشة بتقول كده ومش بتخترع باقة. */
       /* التطبيق بيرسم كارت فيه جملة واحدة، ومفيش أيقونة ولا زرار رجوع جوه المحتوى. */
@@ -865,7 +1045,7 @@
     }
     var pkgs = famPkgs(opId, famId);
     var withMb = pkgs.filter(function (p) { return pkgMb(p) != null; }).length;
-    html += '<div class="sec tight"><h2>' + esc(f.name) + '</h2><span class="count">' +
+    html += '<div class="sec tight"><h2>' + esc(famName(f)) + '</h2><span class="count">' +
       pkgLabel(pkgs.length) + '</span></div>';
     html += pkgs.map(pkgRow).join('');
     /* مخصص زي CustomCard: كارت جوه الشاشة، مش شيت، وفيه الاسم والحجم واستخدم الباقة دي. */
@@ -911,7 +1091,7 @@
   function screenPerms() {
     var html = '<div class="permwrap">';
     html += '<div class="perm-intro">' +
-      '<span class="logo">' + ic.wifi.replace('currentColor', '#fff') + '</span>' +
+      '<span class="logo">' + ic.wifi.replace('currentColor', 'var(--on-blue)') + '</span>' +
       '<h1>' + (SH.perms_title || 'قبل ما نبدأ') + '</h1>' +
       '<p>' + (SH.perms_body || '') + '</p></div>';
     html += '<div class="perm"><span class="tile">' + ic.bars + '</span><div class="body">' +
@@ -927,7 +1107,9 @@
       '</span></div>' +
       '<p>' + (SH.perms_vpn_body || '') + '</p></div></div>';
     /* إضافة ويب مقصودة: مفيش صلاحيات جهاز في المتصفح. مكانها الفراغ اللي في التصميم. */
-    html += '<div class="note perm-note">في المتصفح مفيش صلاحيات جهاز، والزر بيقلّد الحالة للعرض بس.</div>';
+    html += '<div class="note perm-note">' +
+      t('في المتصفح مفيش صلاحيات جهاز، والزر بيقلّد الحالة للعرض بس.',
+        'In a browser there are no device permissions; the button only mirrors the state.') + '</div>';
     html += '<div class="perm-foot">' +
       '<button class="btn" data-act="allow-vpn">' + (SH.perms_allow_vpn || 'السماح بـ VPN') + '</button>' +
       '<div class="perm-hint">' + (SH.perms_caption || '') + '</div></div>';
@@ -946,12 +1128,13 @@
       '<span class="ch">' + ic.chevL + '</span></button>';
 
     html += '<div class="sec"><h2>' + (SH.settings_prefs_section || 'التفضيلات') + '</h2></div>';
-    html += '<button class="srow"><span class="tile">' + ic.globe + '</span><span class="t">' +
-      (SH.settings_language || 'اللغة') + '</span><span class="v">' + (SH.settings_language_value || 'العربية') +
+    html += '<button class="srow" data-act="lang-sheet"><span class="tile">' + ic.globe + '</span><span class="t">' +
+      (SH.settings_language || 'اللغة') + '</span><span class="v">' + langLabel() +
       '</span><span class="ch">' + ic.chevL + '</span></button>';
-    html += '<button class="srow"><span class="tile">' + ic.moon + '</span><span class="t">' +
-      (SH.settings_theme || 'المظهر') + '</span><span class="v">' + (SH.settings_theme_light || 'فاتح') +
-      '</span><span class="ch">' + ic.chevL + '</span></button>';
+    /* زي SettingRow في التطبيق: الصف بيقول الوضع اللي التطبيق فيه فعلًا، ومفيش سهم،
+       لأنه مش بيفتح حاجة. الوضع بيتبع النظام زي isSystemInDarkTheme(). */
+    html += '<div class="srow ro"><span class="tile">' + ic.moon + '</span><span class="t">' +
+      (SH.settings_theme || 'المظهر') + '</span><span class="v">' + themeValue() + '</span></div>';
     /* صف اختبار السرعة في التطبيق قيمته سرعة الوحدة، مش فاضي. */
     html += '<button class="srow" data-act="nav" data-route="speed"><span class="tile">' + ic.speed +
       '</span><span class="t">' + (SH.settings_speedtest || 'اختبار السرعة') + '</span><span class="v">' +
@@ -973,31 +1156,66 @@
         '</span><span class="ch">' + ic.chevL + '</span></button>';
     }
 
-    html += '<div class="sec"><h2>' + (SH.settings_about_section || 'عن التطبيق') + '</h2></div>';
+    html += '<div class="sec"><h2>' + (SH.settings_support_section || '') + '</h2></div>';
     html += '<button class="srow" style="margin-bottom:0"><span class="tile">' + ic.info +
       '</span><span class="t">' + (SH.settings_version_row || 'النسخة') + '</span><span class="v" dir="ltr">' +
       APP_VERSION + '</span></button>';
 
-    html += '<div class="foot" style="margin-top:7px"><span class="logo">' +
-      ic.wifi.replace('currentColor', '#fff') + '</span>' + (SH.settings_credit || '') + '</div>';
+    /* سطر الشكر: 72dp تحت صف النسخة، ومربع 18dp، زي SettingsScreen.kt. */
+    html += '<div class="foot"><span class="logo">' +
+      ic.wifi.replace('currentColor', 'var(--on-blue)') + '</span>' + (SH.settings_credit || '') + '</div>';
     return html + '</div>';
   }
 
-  function rangeSheet() {
-    var presets = [['hour', 'آخر ساعة'], ['day', 'اليوم'], ['yesterday', 'أمس'], ['week', 'آخر أسبوع'], ['month', 'الشهر كامل'], ['custom', 'مخصص']];
-    var days = '';
-    for (var d = 1; d <= MONTH.length; d++) {
-      days += '<button data-act="range-day" data-v="' + d + '" aria-pressed="' + (state.range === 'custom' && state.customDay === d) + '">' + d + '</button>';
+  /* ---------- تقويم اليوم المخصص ----------
+     CalendarDialog في HomeScreen.kt: عنوان، سهمين على الشهر، شبكة بتبدأ بالسبت،
+     النهاردة primarySoft، الأيام الجاية TextSecondary ومش بتتختار، وإلغاء في الآخر.
+     الشهر اللي الصفحة بتشتغل عليه هو شهر الفيكستشر (ديسمبر). */
+  var CAL_TODAY = { y: new Date().getFullYear(), m: MONTH_INDEX, d: TODAY };
+
+  function openCalendar() {
+    var cal = { y: CAL_TODAY.y, m: MONTH_INDEX };
+    if (state.customDay && typeof state.customMonth === 'number') {
+      cal = { y: state.customYear || CAL_TODAY.y, m: state.customMonth };
     }
-    return '<div class="sheet-backdrop" data-act="sheet-close"><div class="sheet">' +
-      '<h3>المدى الزمني</h3>' +
-      '<p class="hint">مدى جاهز، أو يوم من ديسمبر. العداد والمتر وصفوف التطبيقات بيتبعوا الاختيار؛ الرسم اليومي بيفضل الشهر كله زي ما هو.</p>' +
-      '<p class="hint">اللي عليه علامة "تقديري" مش مقروء: آخر ساعة = استهلاك اليوم ÷ 24 (مفيش بيانات بالساعة)، والواي فاي 18% من الموبايل (مفيش رقم ليه في التصميم ولا في البيانات).</p>' +
-      '<div class="presets">' + presets.map(function (p2) {
-        return '<button data-act="range-preset" data-v="' + p2[0] + '" aria-pressed="' + (state.range === p2[0]) + '">' + p2[1] + '</button>';
-      }).join('') + '</div>' +
-      '<p class="hint">أو اختار يوم من ديسمبر</p><div class="rangecal">' + days + '</div>' +
-      '<button class="close" data-act="sheet-close">إلغاء</button>' +
+    state.cal = cal;
+    state.sheet = 'cal';
+    render();
+  }
+
+  function calendarSheet() {
+    var cal = state.cal || { y: CAL_TODAY.y, m: MONTH_INDEX };
+    var first = new Date(cal.y, cal.m, 1);
+    var daysInMonth = new Date(cal.y, cal.m + 1, 0).getDate();
+    /* leading = (DAY_OF_WEEK - SATURDAY + 7) % 7 في التطبيق: الأسبوع بيبدأ بالسبت. */
+    var leading = (first.getDay() + 1) % 7;
+    var cells = leading + daysInMonth;
+    var rows = Math.ceil(cells / 7) * 7;
+    var todayAt = new Date(CAL_TODAY.y, CAL_TODAY.m, CAL_TODAY.d).getTime();
+    var out = '';
+    for (var i = 0; i < rows; i++) {
+      if (i >= leading && i < cells) {
+        var day = i - leading + 1;
+        var isToday = cal.y === CAL_TODAY.y && cal.m === CAL_TODAY.m && day === CAL_TODAY.d;
+        var isFuture = new Date(cal.y, cal.m, day).getTime() > todayAt;
+        out += '<button class="cell' + (isToday ? ' today' : '') + (isFuture ? ' future' : '') + '"' +
+          (isFuture ? ' disabled' : ' data-act="cal-day" data-v="' + day + '"') +
+          '><span>' + day + '</span></button>';
+      } else {
+        out += '<span class="cell"></span>';
+      }
+    }
+    /* التطبيق بيسيب الشهر الجاي لحد 31 يوم من النهاردة، واللي قبله من غير حد. */
+    var nextOk = new Date(cal.y, cal.m + 1, 1).getTime() <= todayAt + 31 * 86400000;
+    return '<div class="sheet-backdrop" data-act="sheet-close"><div class="sheet dlg cal" role="dialog" aria-modal="true">' +
+      '<div class="ct">' + (SH.calendar_title || '') + '</div>' +
+      '<div class="head">' +
+      '<button data-act="cal-prev">' + ic.chevR + '</button>' +
+      '<span class="m">' + monthNameAt(cal.m) + '</span>' +
+      '<button data-act="cal-next"' + (nextOk ? '' : ' disabled') + '>' + ic.chevL + '</button>' +
+      '</div>' +
+      '<div class="grid">' + out + '</div>' +
+      '<button class="cancel" data-act="sheet-close">' + (SH.calendar_cancel || '') + '</button>' +
       '</div></div>';
   }
 
@@ -1010,8 +1228,23 @@
       '</div></div>';
   }
 
+  /* LanguageDialog في التطبيق: عنوان، وبعده الاختيارين بأسمائهم من LanguageStore.labelOf،
+     وعلامة صح على اللي مختار. مفيش أزرار تحت. */
+  function langSheet() {
+    var options = [['ar', 'العربية'], ['en', 'English']];
+    return '<div class="sheet-backdrop" data-act="sheet-close"><div class="sheet dlg" role="dialog" aria-modal="true">' +
+      '<h3>' + (SH.settings_language || 'اللغة') + '</h3>' +
+      options.map(function (o) {
+        return '<button class="opt row" data-act="lang-pick" data-v="' + o[0] + '" aria-pressed="' +
+          (LANG === o[0]) + '"><span>' + o[1] + '</span>' +
+          (LANG === o[0] ? '<span class="tick">' + ic.check + '</span>' : '') + '</button>';
+      }).join('') +
+      '</div></div>';
+  }
+
   function sheet(id) {
-    if (id === 'range') return rangeSheet();
+    if (id === 'cal') return calendarSheet();
+    if (id === 'lang') return langSheet();
     if (id === 'update') return updateSheet();
     return '';
   }
@@ -1045,7 +1278,7 @@
   function skeleton(r) {
     var inner = r.name === 'usage' || r.name === 'app' || r.name === 'block' || r.name === 'speed';
     var html = '<div class="skwrap" role="status" aria-live="polite">' +
-      '<span class="sr-only">بيحمّل…</span>' +
+      '<span class="sr-only">' + t('بيحمّل…', 'Loading…') + '</span>' +
       '<div class="sk sk-top"></div>' +
       (inner ? '<div class="sk sk-hero"></div><div class="sk sk-bar"></div>' : '') +
       [1, 2, 3, 4, 5, 6].map(function () { return '<div class="sk sk-row"></div>'; }).join('') +
@@ -1056,9 +1289,10 @@
   function errorState() {
     return '<div class="err" role="alert">' +
       '<span class="ico">' + ic.info + '</span>' +
-      '<h2>مش قادرين نحمّل البيانات</h2>' +
-      '<p>القراءة فشلت. جرّب تاني، ولو المشكلة كملت اقفل التطبيق وافتحه.</p>' +
-      '<button class="btn" data-act="retry">جرّب تاني</button>' +
+      '<h2>' + t('مش قادرين نحمّل البيانات', "We can't load the data") + '</h2>' +
+      '<p>' + t('القراءة فشلت. جرّب تاني، ولو المشكلة كملت اقفل التطبيق وافتحه.',
+                'The read failed. Try again, and if it keeps failing, close the app and open it again.') + '</p>' +
+      '<button class="btn" data-act="retry">' + t('جرّب تاني', 'Try again') + '</button>' +
       '</div>';
   }
 
@@ -1086,16 +1320,30 @@
       n.setAttribute('data-act', 'open-update');
       n.setAttribute('role', 'button');
       n.setAttribute('tabindex', '0');
-      n.innerHTML = 'فيه نسخة أحدث ' + LATEST_VERSION + ' · اضغط للتحديث' + ic.chevL;
+      n.innerHTML = t('فيه نسخة أحدث ' + LATEST_VERSION + ' · اضغط للتحديث',
+                      'A newer version is out ' + LATEST_VERSION + ' · tap to see it') + ic.chevL;
     } else {
       n.removeAttribute('data-act');
       n.removeAttribute('role');
       n.removeAttribute('tabindex');
-      n.textContent = 'نسخة ويب · البيانات كلها محاكاة';
+      /* السطر المعتمد من المالك: جملتين، وبيقول الحقيقة اللي المستخدم شايفها. */
+      n.textContent = t('نسخة ويب · الأرقام أمثلة مش من موبايلك',
+                        'Web version · figures are examples, not from your phone');
     }
   }
 
-  function render() {
+  function applyLanguage() {
+    SH = isEn() ? Object.assign({}, STR_AR, STR_EN) : STR_AR;
+    OPERATORS = OP_SRC.map(function (o) {
+      return { id: o.id, name: (o.labelKey && SH[o.labelKey]) || o.name, labelKey: o.labelKey };
+    });
+    var root = document.documentElement;
+    root.lang = isEn() ? 'en' : 'ar';
+    root.dir = isEn() ? 'ltr' : 'rtl';
+  }
+
+  function render(keepScroll) {
+    applyLanguage();
     var r = route();
     var key = r.name + '/' + (r.param || '') + '/' + (r.param2 || '');
     if (view.key !== key) beginLoad(key);
@@ -1103,20 +1351,24 @@
     var nav = document.getElementById('nav');
     var html = view.phase === 'loading' ? skeleton(r) : (view.phase === 'error' ? errorState() : screenFor(r));
     if (state.sheet && view.phase === 'ready') html += sheet(state.sheet);
+    var kept = keepScroll ? screen.scrollTop : 0;
     screen.innerHTML = html;
     screen.classList.toggle('home', r.name === 'usage');
     /* شاشة الحدود زرها بيتثبت تحت المحتوى، مش بيسيب فراغ تحته. */
     screen.classList.toggle('pin', r.name === 'limits');
     nav.innerHTML = navBar(r.name);
     paintNote();
-    screen.scrollTop = 0;
+    /* مراحل اختبار السرعة بتعيد الرسم من غير ما الشاشة تنط لفوق. */
+    screen.scrollTop = kept;
     var slider = document.getElementById('limitSlider');
     if (slider) paintSlider(slider);
   }
 
   function paintSlider(el) {
     var pct = (Number(el.value) / Number(el.max)) * 100;
-    el.style.background = 'linear-gradient(to left, var(--blue) ' + pct + '%, var(--line) ' + pct + '%)';
+    /* السلايدر نفسه بيتقلب مع الاتجاه، فالملوّن بيمشي من الحافة اللي الرقم بيبدأ منها. */
+    var to = isEn() ? 'to right' : 'to left';
+    el.style.background = 'linear-gradient(' + to + ', var(--blue) ' + pct + '%, var(--line) ' + pct + '%)';
   }
 
   function go(name, param) {
@@ -1130,18 +1382,40 @@
     var act = el.dataset.act;
 
     if (act === 'nav') { go(el.dataset.route); return; }
-    if (act === 'range-sheet') { state.sheet = 'range'; render(); return; }
-    if (act === 'range-preset') {
-      state.range = el.dataset.v;
-      state.customDay = state.range === 'custom' ? TODAY : null;
-      state.sheet = state.range === 'custom' ? 'range' : null;
-      save(); render(); return;
+    if (act === 'lang-sheet') { state.sheet = 'lang'; render(); return; }
+    if (act === 'lang-pick') {
+      LANG = el.dataset.v === 'en' ? 'en' : 'ar';
+      state.lang = LANG; state.sheet = null; save(); render(); return;
     }
-    if (act === 'range-day') { state.range = 'custom'; state.customDay = Number(el.dataset.v); state.sheet = null; save(); render(); return; }
+    if (act === 'cal-prev') {
+      var cp = state.cal || { y: CAL_TODAY.y, m: MONTH_INDEX };
+      var pd = new Date(cp.y, cp.m - 1, 1);
+      state.cal = { y: pd.getFullYear(), m: pd.getMonth() }; render(); return;
+    }
+    if (act === 'cal-next') {
+      var cn = state.cal || { y: CAL_TODAY.y, m: MONTH_INDEX };
+      var nd = new Date(cn.y, cn.m + 1, 1);
+      var limit = new Date(CAL_TODAY.y, CAL_TODAY.m, CAL_TODAY.d).getTime() + 31 * 86400000;
+      if (nd.getTime() <= limit) state.cal = { y: nd.getFullYear(), m: nd.getMonth() };
+      render(); return;
+    }
+    if (act === 'cal-day') {
+      var cd = state.cal || { y: CAL_TODAY.y, m: MONTH_INDEX };
+      state.range = 'custom';
+      state.customDay = Number(el.dataset.v);
+      state.customMonth = cd.m;
+      state.customYear = cd.y;
+      state.sheet = null; save(); render(); return;
+    }
     if (act === 'net') { state.net = el.dataset.v; save(); render(); return; }
     if (act === 'retry') { demoCleared = true; beginLoad(view.key); render(); return; }
     if (act === 'back') { if (history.length > 1) history.back(); else go('usage'); return; }
-    if (act === 'range') { state.range = el.dataset.v; save(); render(); return; }
+    if (act === 'range') {
+      state.range = el.dataset.v;
+      /* الشريحة السادسة بتفتح تقويم التطبيق، والاختيار بيتم جواه. */
+      if (el.dataset.v === 'custom') { openCalendar(); return; }
+      save(); render(); return;
+    }
     if (act === 'open-app') { go('app', el.dataset.id); return; }
 
     if (act === 'toggle') {
@@ -1212,8 +1486,12 @@
     if (act === 'pro') { state.proOpen = true; render(); return; }
     if (act === 'open-update') { state.sheet = 'update'; render(); return; }
     if (act === 'dismiss-update') { state.updateDismissed = true; save(); render(); return; }
-    if (act === 'speed-run') { showUpdateNote('العداد محاكاة. القياس الحقيقي محتاج سيرفر اختبار (سؤال 7).'); return; }
+    if (act === 'speed-run') { runSpeedTest(); return; }
   });
+
+  if (DARKQ && DARKQ.addEventListener) {
+    DARKQ.addEventListener('change', function () { render(); });
+  }
 
   document.addEventListener('input', function (e) {
     var el = e.target;
@@ -1228,8 +1506,10 @@
       if (card) {
         card.querySelector('.pct').textContent = pct + '%';
         card.querySelector('.track i').style.width = Math.min(100, pct) + '%';
-        card.querySelector('.foot .now').textContent = gb(used) + ' من ' + lim + ' جيجا';
-        card.querySelector('.foot .left').textContent = 'متبقي ' + gb(Math.max(0, lim - used)) + ' جيجا';
+        card.querySelector('.foot .now').textContent = (SH.limits_used_line_gb || '%1$s من %2$s')
+          .replace('%1$s', gb(used)).replace('%2$s', lim + ' ' + unitAr('GB'));
+        card.querySelector('.foot .left').textContent = (SH.limits_remaining || 'متبقي %1$s %2$s')
+          .replace('%1$s', gb(Math.max(0, lim - used))).replace('%2$s', unitAr('GB'));
       }
       var heroNum = el.closest('.screen').querySelector('.hero .num');
       if (heroNum) heroNum.textContent = limitNumber(lim * 1000);
@@ -1287,29 +1567,14 @@
       state.confirmed = false;
       save();
       var cap = el.closest('.screen').querySelector('.caption');
-      if (cap) cap.textContent = intFmt(state.plan.mb) + ' ميجا = ' + gb(state.plan.mb / 1000) + ' جيجا · تقدر تغيّر الرقم';
+      if (cap) cap.textContent = (SH.plans_size_conversion || '%1$s ميجا = %2$s جيجا')
+        .replace('%1$s', intFmt(state.plan.mb)).replace('%2$s', gb(state.plan.mb / 1000));
     }
   });
 
   document.addEventListener('blur', function (e) {
     if (e.target && e.target.id === 'mbInput') render();
   }, true);
-
-  function showUpdateNote(text) {
-    var old = document.querySelector('.toast');
-    if (old) old.remove();
-    var d = document.createElement('div');
-    d.className = 'note toast';
-    d.style.position = 'absolute';
-    d.style.insetInline = '0';
-    d.style.bottom = '70px';
-    d.style.margin = '0 18px';
-    d.style.zIndex = 30;
-    d.style.background = 'var(--card)';
-    d.textContent = text || ('فيه نسخة أحدث ' + LATEST_VERSION + '. التنزيل جوه التطبيق خطوة أندرويد بس (VpnService مش داخلة فيها)، والويب بيعرض الإشعار بس.');
-    document.getElementById('frame').appendChild(d);
-    setTimeout(function () { d.remove(); }, 5200);
-  }
 
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Enter' && e.key !== ' ') return;
