@@ -3,20 +3,139 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>سو ميجا — نسخة ويب</title>
+<title>سو ميجا — الدعم</title>
+<meta name="description" content="الدعم والتواصل لتطبيق سو ميجا: الموقع، واتساب، والإيميل.">
+<meta name="theme-color" content="#4D6BFE">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%234D6BFE'/%3E%3Cpath d='M8 14a11 11 0 0 1 16 0' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='23' r='2.2' fill='white'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="data/palette.css">
-<link rel="stylesheet" href="styles.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
+<style>
+  :root{
+    --bg:#F4F6FB;
+    --card:#FFFFFF;
+    --border:#E3E7F2;
+    --text:#1B2334;
+    --muted:rgba(27,35,52,.70);
+    --accent:#4D6BFE;
+    --accent-dark:#3B56D9;
+    --radius:16px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0E1220;
+      --card:#161C2C;
+      --border:#26304A;
+      --text:#EDF1FB;
+      --muted:rgba(237,241,251,.66);
+      --accent:#7B90FF;
+      --accent-dark:#6A80F5;
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:"Tajawal","Segoe UI",system-ui,-apple-system,"Noto Naskh Arabic",sans-serif;
+    font-size:17px;
+    line-height:1.65;
+    -webkit-text-size-adjust:100%;
+    padding:24px 16px calc(24px + env(safe-area-inset-bottom));
+    display:flex;
+    justify-content:center;
+  }
+  main{width:100%;max-width:520px}
+  .brand{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+  .brand svg{width:44px;height:44px;flex:0 0 auto}
+  .brand h1{font-size:22px;font-weight:800;margin:0;letter-spacing:0}
+  .brand p{margin:2px 0 0;font-size:13px;color:var(--muted);font-weight:500}
+  .card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:20px;
+    box-shadow:0 1px 2px rgba(16,24,40,.04);
+  }
+  .lead{margin:0 0 6px;font-size:16px}
+  .sub{margin:0;color:var(--muted);font-size:14.5px}
+  .download{
+    display:flex;align-items:center;justify-content:center;gap:10px;
+    margin:18px 0 8px;
+    background:var(--accent);color:#fff;
+    text-decoration:none;font-weight:700;font-size:16.5px;
+    padding:15px 18px;border-radius:13px;
+    border:1px solid var(--accent);
+  }
+  .download:active{background:var(--accent-dark)}
+  .download svg{width:20px;height:20px;flex:0 0 auto}
+  .note{
+    margin:0 0 4px;font-size:13.5px;color:var(--muted);
+    background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:11px 13px;
+  }
+  h2{font-size:15px;font-weight:700;margin:26px 0 10px}
+  .routes{display:flex;flex-direction:column;gap:10px}
+  .route{
+    display:flex;align-items:center;gap:13px;
+    background:var(--card);border:1px solid var(--border);border-radius:14px;
+    padding:14px 15px;text-decoration:none;color:var(--text);
+  }
+  .route:active{background:var(--bg)}
+  .route .ico{
+    width:38px;height:38px;flex:0 0 auto;border-radius:11px;
+    background:rgba(77,107,254,.10);color:var(--accent);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .route .ico svg{width:20px;height:20px}
+  .route .txt{display:flex;flex-direction:column;min-width:0}
+  .route .lbl{font-weight:700;font-size:16px}
+  .route .val{font-size:13px;color:var(--muted);direction:ltr;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .route .go{margin-inline-start:auto;color:var(--muted);flex:0 0 auto}
+  .route .go svg{width:16px;height:16px;transform:scaleX(-1)}
+  footer{margin-top:22px;font-size:12.5px;color:var(--muted);text-align:center}
+</style>
 </head>
 <body>
-  <div class="frame" id="frame">
-    <div class="demo-note" id="note" style="display:none"></div>
-    <main class="screen" id="screen"></main>
-    <nav class="nav" id="nav" aria-label="التنقل"></nav>
+<main>
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#4D6BFE"/><path d="M8 14a11 11 0 0 1 16 0" stroke="white" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="16" cy="23" r="2.2" fill="white"/></svg>
+    <div>
+      <h1>سو ميجا</h1>
+      <p>الصفحة الرسمية للدعم</p>
+    </div>
   </div>
-  <script src="data/shared.js"></script>
-  <script src="data/catalogue.js"></script>
-  <script src="engine/update.js"></script>
-  <script src="app.js"></script>
+
+  <div class="card">
+    <p class="lead">سو ميجا بيوريك استهلاك النت الحقيقي على موبايلك، وبيقيس سرعة الاتصال، وبيحظر التطبيقات اللي بتاخد من وقتك.</p>
+    <p class="sub">التطبيق بيتنزّل كملف APK وبتثبته إنت بنفسك، مش من متجر جوجل. نزّل الملف، افتحه، ووافق على التثبيت. لو أندرويد قال إن التثبيت من مصدر غير معروف، اسمح للمتصفح أو مدير الملفات اللي هتفتح منه الملف.</p>
+
+    <a class="download" href="https://github.com/eslammohamedk123450-netizen/So-mega/releases/download/apk-latest/So-Mega-debug.apk">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>
+      نزّل التطبيق (APK)
+    </a>
+    <p class="note">آخر نسخة دايمًا على نفس الرابط، فلو حد عنده نسخة قديمة ينزّل من هنا تاني ويتثبت عليها من غير ما يمسح.</p>
+  </div>
+
+  <h2>كلّمنا</h2>
+  <div class="routes">
+    <a class="route" href="https://suly.cloud/" target="_blank" rel="noopener">
+      <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18"/></svg></span>
+      <span class="txt"><span class="lbl">الموقع</span><span class="val">suly.cloud</span></span>
+      <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></span>
+    </a>
+    <a class="route" href="https://wa.me/201093629700" target="_blank" rel="noopener">
+      <span class="ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.84c0 1.94.55 3.75 1.5 5.3L2 22l4.98-1.63a9.8 9.8 0 0 0 5.06 1.4c5.43 0 9.84-4.4 9.84-9.84S17.47 2 12.04 2m0 1.8a8.02 8.02 0 0 1 8.03 8.04 8.02 8.02 0 0 1-8.03 8.03c-1.6 0-3.1-.47-4.36-1.28l-.31-.2-3.02.99.99-2.94-.2-.32a7.97 7.97 0 0 1-1.33-4.38A8.02 8.02 0 0 1 12.04 3.8m-3.4 3.6c-.2 0-.5.07-.76.36-.26.29-1 .98-1 2.38 0 1.4 1.02 2.76 1.16 2.95.15.2 1.98 3.17 4.87 4.32 2.4.95 2.89.76 3.41.71.52-.05 1.68-.69 1.92-1.35.24-.66.24-1.23.17-1.35-.07-.12-.26-.19-.55-.33-.29-.15-1.68-.83-1.94-.92-.26-.1-.45-.15-.64.14-.19.29-.74.93-.9 1.12-.17.2-.34.22-.63.08-.29-.15-1.2-.45-2.29-1.42-.85-.75-1.42-1.68-1.58-1.97-.17-.29-.02-.45.12-.6.13-.12.29-.34.44-.5.14-.17.19-.29.29-.48.1-.2.05-.36-.02-.5-.08-.15-.64-1.55-.88-2.12-.23-.56-.47-.49-.64-.5z"/></svg></span>
+      <span class="txt"><span class="lbl">واتساب</span><span class="val">+20 109 362 9700</span></span>
+      <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></span>
+    </a>
+    <a class="route" href="mailto:support@suly.cloud">
+      <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="m3 7 9 6 9-6"/></svg></span>
+      <span class="txt"><span class="lbl">الإيميل</span><span class="val">support@suly.cloud</span></span>
+      <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></span>
+    </a>
+  </div>
+
+  <footer>سو ميجا من Suly Technologies</footer>
+</main>
 </body>
 </html>
