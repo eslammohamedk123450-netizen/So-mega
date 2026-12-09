@@ -1,0 +1,15 @@
+{
+  "name": "somega-cloud",
+  "private": true,
+  "version": "1.0.0",
+  "description": "So Mega public pages, panel and account API on Cloudflare Pages + D1",
+  "scripts": {
+    "dev": "wrangler pages dev public",
+    "deploy": "wrangler pages deploy public --project-name somega --branch main",
+    "db:init": "wrangler d1 execute somega --remote --file=schema.sql",
+    "db:local": "wrangler d1 execute somega --local --file=schema.sql"
+  },
+  "devDependencies": {
+    "wrangler": "^4.42.0"
+  }
+}

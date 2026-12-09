@@ -1,0 +1,8 @@
+name = "somega"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "public"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "somega"
+database_id = "9ed00919-e044-4c4b-a344-4f331455e9d5"
