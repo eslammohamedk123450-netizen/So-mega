@@ -161,7 +161,7 @@
       <div id="codeBox" class="code" title="اضغط للنسخ"></div>
       <p class="meta" id="expiryLine"></p>
       <p class="meta" id="durLine"></p>
-      <p class="note">ابعته للعميل زي ما هو. لو اتقطع في الشات، ابعتله الصفحة تاني. التطبيق بيقبل الكود بالمسافات والشرطات أو من غيرها.</p>
+      <p class="note">ابعته للعميل زي ما هو. لو الكود اتقطع في الشات، ابعتهوله تاني كامل. التطبيق بيقبل الكود بالشرطات والمسافات أو من غيرها.</p>
     </div>
     <p id="genErr" class="note bad hidden"></p>
   </section>
@@ -442,6 +442,11 @@
     var d = new Date(ms);
     return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
   }
+  /* labels about this device use the device's own day; only the code itself is UTC */
+  function localDate(ms){
+    var d = new Date(ms);
+    return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+  }
 
   function loadKey(){
     try { return JSON.parse(localStorage.getItem(KEY_STORE) || 'null'); } catch (e) { return null; }
@@ -464,7 +469,7 @@
     $('logPanel').classList.remove('hidden');
     $('pubLine').textContent = state.pubB64;
     $('keyState').textContent = 'المفتاح شغال على الجهاز ده' +
-      (rec.createdAt ? ' (اتعمل في ' + arabicDate(rec.createdAt) + ')' : '') + '.';
+      (rec.createdAt ? ' (اتعمل في ' + localDate(rec.createdAt) + ')' : '') + '.';
     renderLog();
     await selfTest();
   }
@@ -515,7 +520,7 @@
       var dur = document.createElement('span'); dur.className = 'dur';
       dur.textContent = durationText(item.unit, item.count) + ' · ينتهي ' + arabicDate(item.expiry);
       var when = document.createElement('span'); when.className = 'when';
-      when.textContent = 'اتعمل ' + arabicDate(item.at);
+      when.textContent = 'اتعمل ' + localDate(item.at);
       row.appendChild(dur); row.appendChild(when);
       var code = document.createElement('div'); code.className = 'logcode'; code.textContent = item.code;
       code.title = 'اضغط للنسخ';
