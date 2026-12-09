@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>سو ميجا — مولّد أكواد برو</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#4D6BFE">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%234D6BFE'/%3E%3Cpath d='M8 14a11 11 0 0 1 16 0' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='23' r='2.2' fill='white'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#F4F6FB; --card:#FFFFFF; --border:#E3E7F2; --text:#1B2334;
+    --muted:rgba(27,35,52,.70); --accent:#4D6BFE; --accent-dark:#3B56D9;
+    --soft:rgba(77,107,254,.10); --warn:#8A4B00; --warnbg:#FFF4E0; --warnborder:#F3D9AE;
+    --ok:#0F6B4F; --okbg:#E7F6EF; --okborder:#BFE4D5; --bad:#9B1C1C; --badbg:#FDECEC; --badborder:#F3C4C4;
+    --radius:16px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0E1220; --card:#161C2C; --border:#26304A; --text:#EDF1FB;
+      --muted:rgba(237,241,251,.66); --accent:#7B90FF; --accent-dark:#6A80F5;
+      --soft:rgba(123,144,255,.14); --warn:#F0C588; --warnbg:#2A2113; --warnborder:#4A3A1C;
+      --ok:#8FE0BF; --okbg:#12281F; --okborder:#1F4436; --bad:#FFB4B4; --badbg:#2A1515; --badborder:#4A2222;
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--text); font-size:17px; line-height:1.6;
+    font-family:system-ui,-apple-system,"Segoe UI","Noto Naskh Arabic","Tajawal",sans-serif;
+    -webkit-text-size-adjust:100%;
+    padding:20px 14px calc(28px + env(safe-area-inset-bottom));
+    display:flex; justify-content:center;
+  }
+  main{width:100%;max-width:560px}
+  header{display:flex;align-items:center;gap:11px;margin-bottom:16px}
+  header svg{width:40px;height:40px;flex:0 0 auto}
+  header h1{font-size:20px;font-weight:800;margin:0}
+  header p{margin:1px 0 0;font-size:13px;color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:14px}
+  .card h2{font-size:15px;font-weight:800;margin:0 0 8px}
+  .card p{margin:0 0 12px;font-size:14.5px;color:var(--muted)}
+  .card p.strong{color:var(--text)}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    width:100%;border:1px solid var(--accent);background:var(--accent);color:#fff;
+    font:inherit;font-weight:700;font-size:16px;padding:14px 16px;border-radius:13px;cursor:pointer;
+  }
+  .btn:active{background:var(--accent-dark)}
+  .btn.ghost{background:transparent;color:var(--accent);border-color:var(--border)}
+  .btn.ghost:active{background:var(--soft)}
+  .btn.danger{background:transparent;color:var(--bad);border-color:var(--badborder)}
+  .btn[disabled]{opacity:.5;cursor:default}
+  .btn + .btn{margin-top:9px}
+  .row{display:flex;gap:9px;flex-wrap:wrap}
+  .row > *{flex:1 1 auto}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 12px}
+  .chip{
+    border:1px solid var(--border);background:var(--card);color:var(--text);
+    font:inherit;font-size:15px;font-weight:600;padding:10px 15px;border-radius:11px;cursor:pointer;
+  }
+  .chip[aria-pressed="true"]{background:var(--soft);border-color:var(--accent);color:var(--accent);font-weight:800}
+  input[type=number], textarea{
+    font:inherit;font-size:15px;width:100%;padding:11px 12px;border-radius:11px;
+    border:1px solid var(--border);background:var(--bg);color:var(--text);
+  }
+  textarea{resize:vertical;min-height:74px;direction:ltr;text-align:left;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;line-height:1.5}
+  .code{
+    direction:ltr;text-align:left;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:15px;font-weight:600;line-height:1.75;letter-spacing:.02em;word-break:break-all;
+    background:var(--bg);border:1px dashed var(--accent);border-radius:12px;
+    padding:13px;margin:10px 0;cursor:pointer;user-select:all;-webkit-user-select:all;
+  }
+  .meta{font-size:14px;color:var(--muted);margin:2px 0 0}
+  .meta b{color:var(--text);font-weight:700}
+  .note{font-size:13.5px;padding:11px 13px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--muted);margin:12px 0 0}
+  .note.warn{background:var(--warnbg);border-color:var(--warnborder);color:var(--warn)}
+  .note.ok{background:var(--okbg);border-color:var(--okborder);color:var(--ok)}
+  .note.bad{background:var(--badbg);border-color:var(--badborder);color:var(--bad)}
+  .hidden{display:none !important}
+  .keyline{
+    direction:ltr;text-align:left;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:11.5px;word-break:break-all;background:var(--bg);border:1px solid var(--border);
+    border-radius:10px;padding:10px;margin:8px 0;user-select:all;-webkit-user-select:all;cursor:pointer;
+  }
+  ul.log{list-style:none;margin:0;padding:0}
+  ul.log li{border-top:1px solid var(--border);padding:11px 0}
+  ul.log li:first-child{border-top:0}
+  .logrow{display:flex;align-items:baseline;gap:8px;justify-content:space-between}
+  .logrow .when{font-size:13px;color:var(--muted)}
+  .logrow .dur{font-size:13.5px;font-weight:700}
+  .logcode{direction:ltr;text-align:left;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;word-break:break-all;color:var(--muted);margin-top:4px;cursor:pointer}
+  .logacts{display:flex;gap:8px;margin-top:6px}
+  .tiny{font:inherit;font-size:12.5px;font-weight:700;background:transparent;border:1px solid var(--border);color:var(--accent);border-radius:9px;padding:6px 10px;cursor:pointer}
+  .tiny.rm{color:var(--bad);border-color:var(--badborder)}
+  details summary{cursor:pointer;font-size:14.5px;font-weight:700;color:var(--accent);margin:6px 0}
+  footer{font-size:12px;color:var(--muted);text-align:center;margin-top:6px}
+  .toast{
+    position:fixed;inset-inline:0;bottom:24px;margin:auto;width:max-content;max-width:90vw;
+    background:#1B2334;color:#fff;font-size:14px;font-weight:700;padding:10px 16px;border-radius:999px;
+    opacity:0;transform:translateY(8px);transition:opacity .16s,transform .16s;pointer-events:none;z-index:9;
+  }
+  .toast.show{opacity:1;transform:translateY(0)}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#4D6BFE"/><path d="M8 14a11 11 0 0 1 16 0" stroke="white" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="16" cy="23" r="2.2" fill="white"/></svg>
+    <div>
+      <h1>أكواد برو</h1>
+      <p>سو ميجا · الصفحة دي بتشتغل على جهازك بس</p>
+    </div>
+  </header>
+
+  <div id="noCrypto" class="note bad hidden">المتصفح ده مش بيدعم الحساب اللي الصفحة محتاجاه. افتح الصفحة من كروم أو سفاري على لينك https.</div>
+
+  <!-- key: absent -->
+  <section id="keyPanel" class="card">
+    <h2>المفتاح</h2>
+    <p>المفتاح الخاص هو اللي بيوقّع الأكواد. بيتحفظ في المتصفح ده لوحده، ومش بيتبعت لأي مكان، والصفحة مش بتعمل أي اتصال بالنت. الصفحة دي مش فيها مفتاح، فأي حد يفتحها من غير مفتاح مش هيقدر يعمل كود.</p>
+    <button id="btnMakeKey" class="btn">أنشئ مفتاح جديد</button>
+    <details>
+      <summary>عندي مفتاح (نسخة احتياطية)</summary>
+      <p style="margin:10px 0 8px">الصق محتوى ملف النسخة الاحتياطية هنا.</p>
+      <textarea id="importBox" placeholder='{"v":1,"jwk":{...}}' spellcheck="false"></textarea>
+      <button id="btnImport" class="btn ghost" style="margin-top:9px">استخدم المفتاح ده</button>
+    </details>
+    <p id="keyErr" class="note bad hidden"></p>
+  </section>
+
+  <!-- key: present -->
+  <section id="keyPanelHas" class="card hidden">
+    <h2>المفتاح</h2>
+    <p id="keyState" class="strong">المفتاح شغال على الجهاز ده.</p>
+    <p>المفتاح العام ده هو اللي التطبيق بيحمله. ابعت نسخة منه لأي حد بيبني التطبيق.</p>
+    <div id="pubLine" class="keyline" title="اضغط للنسخ"></div>
+    <button id="btnCopyPub" class="btn ghost">انسخ المفتاح العام</button>
+    <button id="btnBackup" class="btn ghost">احفظ نسخة من المفتاح</button>
+    <button id="btnForget" class="btn danger">امسح المفتاح من الجهاز</button>
+    <p id="selfTest" class="note hidden"></p>
+  </section>
+
+  <!-- generator -->
+  <section id="genPanel" class="card hidden">
+    <h2>كود جديد</h2>
+    <p>اختار المدة، والتاريخ اللي هيظهر هو آخر يوم للكود.</p>
+    <div class="chips" id="chips">
+      <button class="chip" data-unit="1" data-count="1">يوم</button>
+      <button class="chip" data-unit="2" data-count="1">أسبوع</button>
+      <button class="chip" aria-pressed="true" data-unit="3" data-count="1">شهر</button>
+      <button class="chip" data-unit="4" data-count="1">سنة</button>
+      <button class="chip" data-unit="3" data-count="0" id="chipCustom">شهور مخصصة</button>
+    </div>
+    <div id="customWrap" class="hidden" style="margin-bottom:12px">
+      <input id="customMonths" type="number" min="1" max="99" step="1" inputmode="numeric" value="3" aria-label="عدد الشهور">
+      <p class="meta">من 1 لـ 99 شهر.</p>
+    </div>
+    <button id="btnGen" class="btn">اعمل الكود</button>
+    <div id="result" class="hidden">
+      <div id="codeBox" class="code" title="اضغط للنسخ"></div>
+      <p class="meta" id="expiryLine"></p>
+      <p class="meta" id="durLine"></p>
+      <p class="note">ابعته للعميل زي ما هو. لو اتقطع في الشات، ابعتله الصفحة تاني. التطبيق بيقبل الكود بالمسافات والشرطات أو من غيرها.</p>
+    </div>
+    <p id="genErr" class="note bad hidden"></p>
+  </section>
+
+  <!-- verify -->
+  <section id="verifyPanel" class="card hidden">
+    <h2>اتأكد من كود</h2>
+    <p>الصق أي كود هنا، والصفحة تقولك مقبول ولا لأ وامتى بينتهي.</p>
+    <textarea id="verifyBox" placeholder="الصق الكود هنا" spellcheck="false"></textarea>
+    <button id="btnVerify" class="btn ghost" style="margin-top:9px">اتأكد</button>
+    <p id="verifyOut" class="note hidden"></p>
+  </section>
+
+  <!-- history -->
+  <section id="logPanel" class="card hidden">
+    <h2>الأكواد اللي عملتها</h2>
+    <p>محفوظة في المتصفح ده بس، على الجهاز ده.</p>
+    <ul class="log" id="logList"></ul>
+    <p id="logEmpty" class="meta">مفيش أكواد لسه.</p>
+  </section>
+
+  <footer>سو ميجا من Suly Technologies</footer>
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* So Mega Pro code format.
+   payload 12 bytes || ECDSA P-256/SHA-256 signature raw r||s (64) = 76 bytes,
+   Crockford base32 (no I L O U), 122 data chars + 1 check char = 123, grouped in fives. */
+(function (global) {
+  'use strict';
+
+  var ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+  var EPOCH_MS = Date.UTC(2020, 0, 1); // 2020-01-01T00:00:00Z
+  var DAY_MS = 86400000;
+  var UNIT_DAY = 1, UNIT_WEEK = 2, UNIT_MONTH = 3, UNIT_YEAR = 4;
+
+  function b64uToBytes(s) {
+    s = s.replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    var bin = atob(s), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function bytesToB64(bytes) {
+    var s = '';
+    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return btoa(s);
+  }
+
+  /* Days since 2020-01-01 UTC for a moment in time. */
+  function dayIndex(ms) {
+    return Math.floor((ms - EPOCH_MS) / DAY_MS);
+  }
+
+  function makePayload(unit, count, issuedDay, serial) {
+    var b = new Uint8Array(12);
+    b[0] = 0x01;                       // ver
+    b[1] = 0x01;                       // kid
+    b[2] = 0x01;                       // product: Pro
+    b[3] = unit & 0xff;
+    b[4] = count & 0xff;
+    b[5] = (issuedDay >> 16) & 0xff;   // issued, days since 2020-01-01 UTC
+    b[6] = (issuedDay >> 8) & 0xff;
+    b[7] = issuedDay & 0xff;
+    b.set(serial, 8);                  // serial, 4 bytes
+    return b;
+  }
+
+  function readPayload(bytes) {
+    return {
+      ver: bytes[0],
+      kid: bytes[1],
+      product: bytes[2],
+      unit: bytes[3],
+      count: bytes[4],
+      issuedDay: (bytes[5] << 16) | (bytes[6] << 8) | bytes[7],
+      serial: [bytes[8], bytes[9], bytes[10], bytes[11]]
+    };
+  }
+
+  /* ECDSA signatures arrive DER-encoded; the code carries raw r||s. */
+  function derToRaw(der) {
+    var i = 0;
+    if (der[i++] !== 0x30) throw new Error('bad DER');
+    var len = der[i++];
+    if (len & 0x80) {
+      var n = len & 0x7f; len = 0;
+      for (var k = 0; k < n; k++) len = (len << 8) | der[i++];
+    }
+    var out = new Uint8Array(64);
+    for (var part = 0; part < 2; part++) {
+      if (der[i++] !== 0x02) throw new Error('bad DER');
+      var l = der[i++];
+      if (l & 0x80) {
+        var m = l & 0x7f; l = 0;
+        for (var j = 0; j < m; j++) l = (l << 8) | der[i++];
+      }
+      var v = der.subarray(i, i + l); i += l;
+      while (v.length > 32 && v[0] === 0) v = v.subarray(1);
+      if (v.length > 32) throw new Error('bad DER integer');
+      out.set(v, part * 32 + (32 - v.length));
+    }
+    return out;
+  }
+
+  function rawToDer(raw) {
+    var parts = [raw.subarray(0, 32), raw.subarray(32, 64)];
+    var body = [];
+    parts.forEach(function (p) {
+      var start = 0;
+      while (start < p.length - 1 && p[start] === 0) start++;
+      var int = Array.prototype.slice.call(p.subarray(start));
+      if (int[0] & 0x80) int.unshift(0);
+      body.push(0x02, int.length); body = body.concat(int);
+    });
+    return new Uint8Array([0x30, body.length].concat(body));
+  }
+
+  async function signPayload(privateKey, payload) {
+    var out = new Uint8Array(await crypto.subtle.sign(
+      { name: 'ECDSA', hash: 'SHA-256' }, privateKey, payload));
+    // WebCrypto returns raw r||s; some engines hand back DER, so take both.
+    if (out.length === 64) return out;
+    return derToRaw(out);
+  }
+
+  async function verifyPayload(publicKey, payload, raw) {
+    try {
+      return await crypto.subtle.verify(
+        { name: 'ECDSA', hash: 'SHA-256' }, publicKey, raw, payload);
+    } catch (e) { return false; }
+  }
+
+  function encodeCode(bytes76) {
+    var v = 0n;
+    for (var i = 0; i < bytes76.length; i++) v = (v << 8n) | BigInt(bytes76[i]);
+    v <<= 2n; // 608 bits into 610: the last two bits of the code are zero
+    var digits = new Array(122);
+    for (var k = 121; k >= 0; k--) { digits[k] = Number(v & 31n); v >>= 5n; }
+    var sum = 0;
+    for (var d = 0; d < 122; d++) sum += digits[d];
+    var text = ALPHABET[sum % 32] + digits.map(function (x) { return ALPHABET[x]; }).join('');
+    return text.match(/.{1,5}/g).join('-');
+  }
+
+  function valueOfChar(ch) {
+    if (ch === 'O') return 0;
+    if (ch === 'I' || ch === 'L') return 1;
+    if (ch === 'U') return -1;
+    return ALPHABET.indexOf(ch);
+  }
+
+  /* Reads a pasted code back to its 76 bytes; null when anything is off. */
+  function decodeCode(text) {
+    var clean = String(text).replace(/[\s\-\u2013\u2014]/g, '').toUpperCase();
+    if (clean.length !== 123) return null;
+    var digits = [], sum = 0;
+    for (var i = 1; i < 123; i++) {
+      var d = valueOfChar(clean[i]);
+      if (d < 0) return null;
+      digits.push(d); sum += d;
+    }
+    if (valueOfChar(clean[0]) !== sum % 32) return null;
+    var v = 0n;
+    for (var k = 0; k < digits.length; k++) v = (v << 5n) | BigInt(digits[k]);
+    if ((v & 3n) !== 0n) return null;
+    v >>= 2n;
+    var out = new Uint8Array(76);
+    for (var j = 75; j >= 0; j--) { out[j] = Number(v & 255n); v >>= 8n; }
+    if (v !== 0n) return null;
+    return out;
+  }
+
+  /* The instant the licence ends: the signed issue date plus count x unit,
+     months and years counted on the calendar and clamped like java.util.Calendar. */
+  function expiryMs(unit, count, issuedDay) {
+    var base = EPOCH_MS + issuedDay * DAY_MS;
+    if (unit === UNIT_DAY) return base + count * DAY_MS;
+    if (unit === UNIT_WEEK) return base + count * 7 * DAY_MS;
+    var months = unit === UNIT_MONTH ? count : count * 12;
+    var d = new Date(base);
+    var y = d.getUTCFullYear(), m = d.getUTCMonth(), day = d.getUTCDate();
+    var t = m + months;
+    var ny = y + Math.floor(t / 12);
+    var nm = ((t % 12) + 12) % 12;
+    var daysInMonth = new Date(Date.UTC(ny, nm + 1, 0)).getUTCDate();
+    return Date.UTC(ny, nm, Math.min(day, daysInMonth));
+  }
+
+  /* base64 SubjectPublicKeyInfo for the app's PUBLIC_KEY_B64 constant. */
+  function spkiBase64(jwk) {
+    var x = b64uToBytes(jwk.x), y = b64uToBytes(jwk.y);
+    var head = [0x30, 0x59, 0x30, 0x13, 0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01,
+                0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07,
+                0x03, 0x42, 0x00, 0x04];
+    var out = new Uint8Array(head.length + 64);
+    out.set(head, 0); out.set(x, head.length); out.set(y, head.length + 32);
+    return bytesToB64(out);
+  }
+
+  function pemFromSpkiBase64(b64) {
+    var lines = b64.match(/.{1,64}/g) || [];
+    return '-----BEGIN PUBLIC KEY-----\n' + lines.join('\n') + '\n-----END PUBLIC KEY-----\n';
+  }
+
+  async function generateKeyPair() {
+    var pair = await crypto.subtle.generateKey(
+      { name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    var privJwk = await crypto.subtle.exportKey('jwk', pair.privateKey);
+    var pubJwk = await crypto.subtle.exportKey('jwk', pair.publicKey);
+    return { privateJwk: privJwk, publicJwk: pubJwk };
+  }
+
+  async function importPrivateJwk(jwk) {
+    return crypto.subtle.importKey('jwk',
+      { kty: 'EC', crv: 'P-256', d: jwk.d, x: jwk.x, y: jwk.y, ext: true },
+      { name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']);
+  }
+
+  async function importPublicJwk(jwk) {
+    return crypto.subtle.importKey('jwk',
+      { kty: 'EC', crv: 'P-256', x: jwk.x, y: jwk.y, ext: true },
+      { name: 'ECDSA', namedCurve: 'P-256' }, true, ['verify']);
+  }
+
+  var api = {
+    ALPHABET: ALPHABET, EPOCH_MS: EPOCH_MS, DAY_MS: DAY_MS,
+    UNIT_DAY: UNIT_DAY, UNIT_WEEK: UNIT_WEEK, UNIT_MONTH: UNIT_MONTH, UNIT_YEAR: UNIT_YEAR,
+    dayIndex: dayIndex, makePayload: makePayload, readPayload: readPayload,
+    derToRaw: derToRaw, rawToDer: rawToDer, signPayload: signPayload, verifyPayload: verifyPayload,
+    encodeCode: encodeCode, decodeCode: decodeCode, expiryMs: expiryMs,
+    spkiBase64: spkiBase64, pemFromSpkiBase64: pemFromSpkiBase64,
+    generateKeyPair: generateKeyPair, importPrivateJwk: importPrivateJwk, importPublicJwk: importPublicJwk,
+    b64uToBytes: b64uToBytes, bytesToB64: bytesToB64
+  };
+
+  global.SoMegaPro = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+(function(){
+  'use strict';
+  var KEY_STORE = 'somega.pro.key.v1';
+  var LOG_STORE = 'somega.pro.codes.v1';
+  var P = window.SoMegaPro;
+  var MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+
+  var $ = function(id){ return document.getElementById(id); };
+  var state = { key: null, priv: null, pub: null, pubB64: '', selection: { unit: 3, count: 1 }, custom: false };
+
+  function toast(msg){
+    var t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(function(){ t.classList.remove('show'); }, 1600);
+  }
+
+  function plural(n, one, two, few, many){
+    if (n === 1) return one;
+    if (n === 2) return two;
+    if (n >= 3 && n <= 10) return n + ' ' + few;
+    return n + ' ' + many;
+  }
+  function durationText(unit, count){
+    if (unit === 1) return plural(count, 'يوم', 'يومين', 'أيام', 'يوم');
+    if (unit === 2) return plural(count, 'أسبوع', 'أسبوعين', 'أسابيع', 'أسبوع');
+    if (unit === 3) return plural(count, 'شهر', 'شهرين', 'شهور', 'شهر');
+    return plural(count, 'سنة', 'سنتين', 'سنين', 'سنة');
+  }
+  function isoDay(ms){
+    var d = new Date(ms);
+    var p = function(n){ return (n < 10 ? '0' : '') + n; };
+    return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate());
+  }
+  function arabicDate(ms){
+    var d = new Date(ms);
+    return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
+  }
+
+  function loadKey(){
+    try { return JSON.parse(localStorage.getItem(KEY_STORE) || 'null'); } catch (e) { return null; }
+  }
+  function saveKey(rec){ localStorage.setItem(KEY_STORE, JSON.stringify(rec)); }
+  function loadLog(){
+    try { return JSON.parse(localStorage.getItem(LOG_STORE) || '[]'); } catch (e) { return []; }
+  }
+  function saveLog(list){ localStorage.setItem(LOG_STORE, JSON.stringify(list)); }
+
+  async function adopt(rec){
+    state.key = rec;
+    state.priv = await P.importPrivateJwk(rec.jwk);
+    state.pub = await P.importPublicJwk(rec.jwk);
+    state.pubB64 = P.spkiBase64(rec.jwk);
+    $('keyPanel').classList.add('hidden');
+    $('keyPanelHas').classList.remove('hidden');
+    $('genPanel').classList.remove('hidden');
+    $('verifyPanel').classList.remove('hidden');
+    $('logPanel').classList.remove('hidden');
+    $('pubLine').textContent = state.pubB64;
+    $('keyState').textContent = 'المفتاح شغال على الجهاز ده' +
+      (rec.createdAt ? ' (اتعمل في ' + arabicDate(rec.createdAt) + ')' : '') + '.';
+    renderLog();
+    await selfTest();
+  }
+
+  async function selfTest(){
+    var el = $('selfTest');
+    try {
+      var payload = P.makePayload(3, 1, 0, new Uint8Array([0,0,0,1]));
+      var sig = await P.signPayload(state.priv, payload);
+      var okSig = await P.verifyPayload(state.pub, payload, sig);
+      var bytes = new Uint8Array(76); bytes.set(payload); bytes.set(sig, 12);
+      var code = P.encodeCode(bytes);
+      var back = P.decodeCode(code);
+      var okRound = !!back && back.length === 76 && code.replace(/-/g, '').length === 123;
+      el.className = 'note ' + (okSig && okRound ? 'ok' : 'bad');
+      el.textContent = (okSig && okRound)
+        ? 'الفحص الذاتي سليم: الصفحة وقّعت كود وقدرت تتأكد منه تاني بالمفتاح العام.'
+        : 'الفحص الذاتي فشل. متستخدمش الأكواد اللي الصفحة دي بتطلعها.';
+    } catch (e) {
+      el.className = 'note bad';
+      el.textContent = 'الفحص الذاتي وقع: ' + (e && e.message ? e.message : 'خطأ');
+    }
+    el.classList.remove('hidden');
+  }
+
+  function copy(text, msg){
+    var done = function(){ toast(msg || 'اتنسخ'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
+    } else { fallback(); }
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { toast('انسخه بإيدك'); }
+      document.body.removeChild(ta);
+    }
+  }
+
+  function renderLog(){
+    var list = loadLog();
+    var ul = $('logList');
+    ul.innerHTML = '';
+    $('logEmpty').classList.toggle('hidden', list.length > 0);
+    list.forEach(function(item, i){
+      var li = document.createElement('li');
+      var row = document.createElement('div'); row.className = 'logrow';
+      var dur = document.createElement('span'); dur.className = 'dur';
+      dur.textContent = durationText(item.unit, item.count) + ' · ينتهي ' + arabicDate(item.expiry);
+      var when = document.createElement('span'); when.className = 'when';
+      when.textContent = 'اتعمل ' + arabicDate(item.at);
+      row.appendChild(dur); row.appendChild(when);
+      var code = document.createElement('div'); code.className = 'logcode'; code.textContent = item.code;
+      code.title = 'اضغط للنسخ';
+      code.addEventListener('click', function(){ copy(item.code); });
+      var acts = document.createElement('div'); acts.className = 'logacts';
+      var bCopy = document.createElement('button'); bCopy.className = 'tiny'; bCopy.textContent = 'انسخ';
+      bCopy.addEventListener('click', function(){ copy(item.code); });
+      var bDel = document.createElement('button'); bDel.className = 'tiny rm'; bDel.textContent = 'امسح';
+      bDel.addEventListener('click', function(){
+        var next = loadLog(); next.splice(i, 1); saveLog(next); renderLog();
+      });
+      acts.appendChild(bCopy); acts.appendChild(bDel);
+      li.appendChild(row); li.appendChild(code); acts && li.appendChild(acts);
+      ul.appendChild(li);
+    });
+  }
+
+  function selected(){
+    if (state.custom) {
+      var n = parseInt($('customMonths').value, 10);
+      if (!(n >= 1 && n <= 99)) return null;
+      return { unit: 3, count: n };
+    }
+    return state.selection;
+  }
+
+  function setChips(){
+    var chips = document.querySelectorAll('#chips .chip');
+    for (var i = 0; i < chips.length; i++) {
+      var c = chips[i];
+      var unit = parseInt(c.getAttribute('data-unit'), 10);
+      var count = parseInt(c.getAttribute('data-count'), 10);
+      var on = state.custom ? c.id === 'chipCustom' : (!state.custom && unit === state.selection.unit && count === state.selection.count);
+      c.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    $('customWrap').classList.toggle('hidden', !state.custom);
+  }
+
+  async function generate(){
+    var sel = selected();
+    var err = $('genErr');
+    err.classList.add('hidden');
+    if (!sel) { err.textContent = 'اكتب عدد شهور من 1 لـ 99.'; err.classList.remove('hidden'); return; }
+    var btn = $('btnGen'); btn.disabled = true; btn.textContent = 'بيتعمل...';
+    try {
+      var issuedDay = P.dayIndex(Date.now());
+      var serial = crypto.getRandomValues(new Uint8Array(4));
+      var payload = P.makePayload(sel.unit, sel.count, issuedDay, serial);
+      var sig = await P.signPayload(state.priv, payload);
+      var bytes = new Uint8Array(76); bytes.set(payload); bytes.set(sig, 12);
+      var code = P.encodeCode(bytes);
+
+      // never show a code that does not verify and decode back
+      var okSig = await P.verifyPayload(state.pub, payload, sig);
+      var back = P.decodeCode(code);
+      var okRound = !!back && back.length === 76 && back[0] === 1 && back[2] === 1;
+      if (!okSig || !okRound) throw new Error('الكود الجديد مش عدّى الفحص، مش هيتعرض.');
+
+      var expiry = P.expiryMs(sel.unit, sel.count, issuedDay);
+      $('codeBox').textContent = code;
+      $('expiryLine').innerHTML = 'بينتهي في <b>' + arabicDate(expiry) + '</b> · ' + isoDay(expiry) + ' (UTC)';
+      $('durLine').innerHTML = 'المدة: <b>' + durationText(sel.unit, sel.count) + '</b> من تاريخ الإصدار ' + isoDay(P.EPOCH_MS + issuedDay * P.DAY_MS);
+      $('result').classList.remove('hidden');
+
+      var list = loadLog();
+      list.unshift({ code: code, unit: sel.unit, count: sel.count, expiry: expiry, at: Date.now() });
+      saveLog(list.slice(0, 200));
+      renderLog();
+      copy(code, 'الكود اتنسخ');
+    } catch (e) {
+      err.textContent = (e && e.message) ? e.message : 'حصل خطأ. جرّب تاني.';
+      err.classList.remove('hidden');
+    } finally {
+      btn.disabled = false; btn.textContent = 'اعمل الكود';
+    }
+  }
+
+  async function verify(){
+    var out = $('verifyOut');
+    out.className = 'note hidden';
+    var raw = $('verifyBox').value;
+    if (!raw.trim()) { out.textContent = 'الصق كود الأول.'; out.className = 'note bad'; return; }
+    var bytes = P.decodeCode(raw);
+    if (!bytes) { out.textContent = 'الكود مش مقروء: الطول غلط أو فيه حرف مش من الأبجدية أو حرف التحقق غلط.'; out.className = 'note bad'; return; }
+    var payload = bytes.subarray(0, 12), sig = bytes.subarray(12);
+    var ok = await P.verifyPayload(state.pub, payload, sig);
+    var info = P.readPayload(payload);
+    if (!ok) { out.textContent = 'التوقيع مش مطابق للمفتاح اللي على الجهاز ده. الكود ده مش من المفتاح ده، أو اتغيّر فيه حاجة.'; out.className = 'note bad'; return; }
+    if (info.ver !== 1 || info.product !== 1) { out.textContent = 'التوقيع سليم بس النوع أو النسخة مش معروفة للتطبيق.'; out.className = 'note bad'; return; }
+    var expiry = P.expiryMs(info.unit, info.count, info.issuedDay);
+    out.textContent = 'الكود سليم. ' + durationText(info.unit, info.count) + '، بينتهي في ' + arabicDate(expiry) + ' · ' + isoDay(expiry) + ' (UTC).';
+    out.className = 'note ok';
+  }
+
+  function wire(){
+    $('btnMakeKey').addEventListener('click', async function(){
+      var err = $('keyErr');
+      try {
+        var pair = await P.generateKeyPair();
+        var rec = { v: 1, createdAt: Date.now(), jwk: pair.privateJwk };
+        saveKey(rec);
+        await adopt(rec);
+        // the one and only time the private key is shown
+        var panel = document.createElement('div');
+        panel.className = 'card';
+        panel.innerHTML = '<h2>احفظ المفتاح دلوقتي</h2>' +
+          '<p>دي النسخة الوحيدة اللي هتشوفها من المفتاح الخاص على الشاشة. نزّل النسخة أو انسخ النص واحفظه في مكان آمن.</p>' +
+          '<p class="note warn">لو ضاع المفتاح ده مش هتقدر تعمل أكواد جديدة، فاحفظ النسخة.</p>';
+        var box = document.createElement('textarea');
+        box.readOnly = true; box.value = JSON.stringify({ v: 1, createdAt: rec.createdAt, jwk: rec.jwk }, null, 1);
+        box.rows = 7;
+        var dl = document.createElement('button');
+        dl.className = 'btn'; dl.textContent = 'نزّل النسخة (ملف)';
+        dl.addEventListener('click', function(){
+          var blob = new Blob([box.value], { type: 'application/json' });
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'somega-pro-key-' + isoDay(rec.createdAt) + '.json';
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+        });
+        var cp = document.createElement('button');
+        cp.className = 'btn ghost'; cp.textContent = 'انسخ النص';
+        cp.addEventListener('click', function(){ copy(box.value, 'المفتاح اتنسخ'); });
+        var hide = document.createElement('button');
+        hide.className = 'btn ghost'; hide.textContent = 'حفظت النسخة، شيلها من الشاشة';
+        hide.addEventListener('click', function(){ panel.remove(); });
+        panel.appendChild(box); panel.appendChild(dl); panel.appendChild(cp); panel.appendChild(hide);
+        $('keyPanelHas').parentNode.insertBefore(panel, $('keyPanelHas').nextSibling);
+        panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch (e) {
+        err.textContent = 'مش قادر أعمل مفتاح: ' + (e && e.message ? e.message : 'خطأ');
+        err.classList.remove('hidden');
+      }
+    });
+
+    $('btnImport').addEventListener('click', async function(){
+      var err = $('keyErr');
+      try {
+        var rec = JSON.parse($('importBox').value);
+        if (rec && rec.jwk && rec.jwk.d && rec.jwk.x && rec.jwk.y) { /* ok */ }
+        else if (rec && rec.d && rec.x && rec.y) { rec = { v: 1, createdAt: Date.now(), jwk: rec }; }
+        else throw new Error('الملف مش فيه مفتاح');
+        saveKey(rec);
+        await adopt(rec);
+      } catch (e) {
+        err.textContent = 'المفتاح مش مقروء: ' + (e && e.message ? e.message : 'خطأ');
+        err.classList.remove('hidden');
+      }
+    });
+
+    $('btnCopyPub').addEventListener('click', function(){ copy(state.pubB64, 'المفتاح العام اتنسخ'); });
+    $('pubLine').addEventListener('click', function(){ copy(state.pubB64, 'المفتاح العام اتنسخ'); });
+
+    $('btnBackup').addEventListener('click', function(){
+      var rec = loadKey(); if (!rec) return;
+      var blob = new Blob([JSON.stringify(rec, null, 1)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'somega-pro-key-' + isoDay(rec.createdAt || Date.now()) + '.json';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+    });
+
+    $('btnForget').addEventListener('click', function(){
+      if (!confirm('هيتمسح المفتاح من المتصفح ده. الأكواد اللي عملتها قبل كده هتفضل شغالة عند العملاء، بس مش هتقدر تعمل أكواد جديدة غير لو رجّعت النسخة الاحتياطية. تكمل؟')) return;
+      localStorage.removeItem(KEY_STORE);
+      state.key = state.priv = state.pub = null; state.pubB64 = '';
+      $('keyPanel').classList.remove('hidden');
+      $('keyPanelHas').classList.add('hidden');
+      $('genPanel').classList.add('hidden');
+      $('verifyPanel').classList.add('hidden');
+      $('logPanel').classList.add('hidden');
+    });
+
+    var chips = document.querySelectorAll('#chips .chip');
+    for (var i = 0; i < chips.length; i++) {
+      chips[i].addEventListener('click', function(){
+        var unit = parseInt(this.getAttribute('data-unit'), 10);
+        var count = parseInt(this.getAttribute('data-count'), 10);
+        state.custom = this.id === 'chipCustom';
+        if (!state.custom) state.selection = { unit: unit, count: count };
+        setChips();
+      });
+    }
+
+    $('btnGen').addEventListener('click', generate);
+    $('codeBox').addEventListener('click', function(){ copy($('codeBox').textContent, 'الكود اتنسخ'); });
+    $('btnVerify').addEventListener('click', verify);
+  }
+
+  async function start(){
+    if (!window.crypto || !window.crypto.subtle) {
+      $('noCrypto').classList.remove('hidden');
+      $('btnMakeKey').disabled = true;
+      return;
+    }
+    wire();
+    setChips();
+    var rec = loadKey();
+    if (rec && rec.jwk && rec.jwk.d) { try { await adopt(rec); } catch (e) { localStorage.removeItem(KEY_STORE); } }
+  }
+
+  start();
+})();
+</script>
+</body>
+</html>
